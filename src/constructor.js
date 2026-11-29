@@ -50,11 +50,12 @@ function refMO(it) {
 }
 function calc(it) {
   if (it.tipo === 'mat') {
-    const ps = (it.p || []).filter(esNum);
-    const precio = ps.length ? Math.min(...ps) : (esNum(it.ref) ? it.ref : null);
-    const estado = !esNum(it.cant) ? 'cant' : ps.length ? 'ok' : esNum(it.ref) ? 'ref' : 'sin';
+    const ps = (it.p || []).filter(esNum), bz = esNum(it.pb); /* pb: precio estimado por Bronce, manda sobre los proveedores */
+    const precio = bz ? it.pb : ps.length ? Math.min(...ps) : (esNum(it.ref) ? it.ref : null);
+    const estado = !esNum(it.cant) ? 'cant' : (bz || ps.length) ? 'ok' : esNum(it.ref) ? 'ref' : 'sin';
     let prov = '';
-    if (ps.length) prov = nombresProv()[(it.p || []).indexOf(Math.min(...ps))] || '';
+    if (bz) prov = 'estimado Bronce';
+    else if (ps.length) prov = nombresProv()[(it.p || []).indexOf(Math.min(...ps))] || '';
     return { precio, estado, prov, total: esNum(it.cant) && esNum(precio) ? it.cant * precio : 0 };
   }
   const r = refMO(it);
@@ -164,6 +165,7 @@ function filaItem(it) {
   if (it.tipo === 'mat') {
     const np = nombresProv();
     h += [0, 1, 2].map(i => '<label class="pc-in">' + esc(np[i]) + '<input data-f="p' + i + '" inputmode="numeric" value="' + (esNum((it.p || [])[i]) ? fmt.format(it.p[i]) : '') + '" placeholder="Gs/' + esc(it.unid || 'u') + '"></label>').join('');
+    h += '<label class="pc-in pc-bz">Precio estimado por Bronce<input data-f="pb" inputmode="numeric" value="' + (esNum(it.pb) ? fmt.format(it.pb) : '') + '" placeholder="Gs/' + esc(it.unid || 'u') + '"></label>';
     if (esNum(it.ref)) h += '<span class="pc-sm">Ref. CIPRODEC: Gs ' + gs(it.ref) + '</span>';
   } else {
     h += '<label class="pc-in">Precio Bronce Gs/' + esc(it.unid || 'u') + '<input data-f="pb" inputmode="numeric" value="' + (esNum(it.pb) ? fmt.format(it.pb) : '') + '" placeholder="cargar"></label>';
@@ -339,7 +341,7 @@ function pintarAjustes() {
     '</div><p class="pc-nota">La mano de obra de referencia sale de las horas hombre del cómputo de CIPRODEC por estos jornales. Donde cargues tu propio precio por unidad, se usa el tuyo.</p></div>' +
     '<div class="pc-sec"><h4>Proveedores de materiales</h4><div class="pc-aj">' +
     np.map((n, i) => '<label class="pc-in">Proveedor ' + (i + 1) + '<input data-pv="' + i + '" value="' + esc(n) + '"></label>').join('') +
-    '</div><p class="pc-nota">Se puede cargar el precio de hasta tres proveedores por material: el presupuesto usa siempre el más barato.</p></div>';
+    '</div><p class="pc-nota">Se puede cargar el precio de hasta tres proveedores por material: el presupuesto usa el más barato. Si Bronce carga su precio estimado, se usa ese.</p></div>';
 }
 function tab(t) {
   document.querySelectorAll('.pc-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
@@ -408,7 +410,7 @@ document.querySelector('.pc-tabs').onclick = e => { const b = e.target.closest('
 $('bCsv').onclick = () => {
   const np = nombresProv(), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const n = v => esNum(v) ? String(Math.round(v * 100) / 100).replace('.', ',') : '';
-  const L = [['Tipo', 'Rubro', 'Descripción', 'Unidad', 'Cantidad', np[0], np[1], np[2], 'Precio Bronce (MO)', 'Precio ref. CIPRODEC', 'Precio usado', 'Total Gs', 'Estado'].map(q).join(';')];
+  const L = [['Tipo', 'Rubro', 'Descripción', 'Unidad', 'Cantidad', np[0], np[1], np[2], 'Precio Bronce', 'Precio ref. CIPRODEC', 'Precio usado', 'Total Gs', 'Estado'].map(q).join(';')];
   for (const it of pres.items || []) {
     const c = calc(it), p = it.p || [];
     L.push([it.tipo === 'mat' ? 'Material' : 'Mano de obra', it.rubro, it.desc, it.unid, n(it.cant), n(p[0]), n(p[1]), n(p[2]), n(it.pb), n(it.tipo === 'mat' ? it.ref : c.ref), n(c.precio), n(c.total), ESTADOS[c.estado][0]].map(q).join(';'));

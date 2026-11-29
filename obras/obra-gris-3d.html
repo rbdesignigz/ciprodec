@@ -308,7 +308,7 @@ setVer('A');fit();
   function porCod(p){const out={};if(!p)return out;const k=1+((p.parametros&&isN(p.parametros.cargas))?p.parametros.cargas:0)/100;
     (p.actividades||[]).forEach(a=>out[a.cod]={q:a.cant||0,u:a.unid||'',d:a.desc,r:a.rubro,ma:0,mo:0,pb:null,mref:null,n:''});
     (p.items||[]).forEach(it=>{const c=it.cod||it.act;const o=out[c]||(out[c]={q:0,u:it.unid,d:it.desc,r:it.rubro,ma:0,mo:0,pb:null,mref:null,n:''});
-      if(it.tipo==='mat'){const ps=(it.p||[]).filter(isN);const pr=ps.length?Math.min(...ps):(isN(it.ref)?it.ref:0);o.ma+=(it.cant||0)*pr;}
+      if(it.tipo==='mat'){const ps=(it.p||[]).filter(isN);const pr=isN(it.pb)?it.pb:ps.length?Math.min(...ps):(isN(it.ref)?it.ref:0);o.ma+=(it.cant||0)*pr;}
       else{const pr=isN(it.pb)?it.pb:(isN(it.mref)?Math.round(it.mref*k):0);o.mo+=(it.cant||0)*pr;o.pb=it.pb;o.mref=it.mref;if(!o.q)o.q=it.cant||0;o.n=it.nota||'';}});
     return out;}
   const a=porCod(A),b=porCod(B),cods=[...new Set([...Object.keys(a),...Object.keys(b)])];

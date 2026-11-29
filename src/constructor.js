@@ -43,6 +43,7 @@ function leerCant(s) {
 function par() { return Object.assign({ jornalOficial: 200000, jornalAyudante: 120000, jornalCapataz: 250000, cargas: 0 }, pres.parametros || {}); }
 function refMO(it) {
   const p = par(), k = 1 + (esNum(p.cargas) ? p.cargas : 0) / 100;
+  if (esNum(it.mref)) return Math.round(it.mref * k); /* precio de referencia por unidad (cuadrilla subcontratada) */
   if (it.capataz) return Math.round(p.jornalCapataz * k);
   if (!esNum(it.hhOf) || !esNum(it.hhAy)) return null;
   return Math.round((it.hhOf * p.jornalOficial + it.hhAy * p.jornalAyudante) / 8 * k);
@@ -123,6 +124,7 @@ async function abrir(id) {
   if (!p) { alert('No se encontró el presupuesto.'); return; }
   pres = p;
   $('pObra').textContent = p.obra || '';
+  const v3 = $('pVisor'); if (v3) { v3.hidden = !p.visor3d; if (p.visor3d) v3.href = p.visor3d; }
   $('pCliente').textContent = [p.constructora, p.cliente ? 'Cliente: ' + p.cliente : ''].filter(Boolean).join(' · ');
   estadoGuardado(p.actualizado ? 'Actualizado ' + cuando(p.actualizado) : '');
   ver('vPres'); tab('rubros');
@@ -663,6 +665,9 @@ $('fNuevoPres').onsubmit = async e => {
     const id = 'p' + aleatorio(20, 'abcdefghijkmnpqrstuvwxyz23456789');
     const p = { id, codigo: cId, constructora: cd.nombre, obra: $('npObra').value.trim() || datos.obra || 'Presupuesto', cliente: $('npCliente').value.trim() || datos.cliente || '',
       rubros: datos.rubros, proveedores: datos.proveedores, parametros: datos.parametros, items: datos.items, creado: new Date().toISOString() };
+    if (Array.isArray(datos.actividades)) p.actividades = datos.actividades;
+    if (datos.version) p.version = datos.version;
+    if (datos.visor3d) p.visor3d = datos.visor3d;
     await D.guardar('presupuestos', p);
     cd.presupuestos = (cd.presupuestos || []).concat([{ id, obra: p.obra, cliente: p.cliente }]);
     await D.guardar('constructores', cd);

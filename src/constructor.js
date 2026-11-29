@@ -124,7 +124,12 @@ async function abrir(id) {
   if (!p) { alert('No se encontró el presupuesto.'); return; }
   pres = p;
   $('pObra').textContent = p.obra || '';
-  const v3 = $('pVisor'); if (v3) { v3.hidden = !p.visor3d; if (p.visor3d) v3.href = p.visor3d; }
+  let url3 = p.visor3d || '';
+  if (!url3 && p.version && constr) { /* versiones A y B de la misma obra en esta constructora */
+    const L = constr.presupuestos || [], fa = L.find(x => /Versi[oó]n A/.test(x.obra || '')), fb = L.find(x => /Versi[oó]n B/.test(x.obra || ''));
+    if (fa || fb) url3 = 'obras/obra-gris-3d.html?' + [fa ? 'a=' + encodeURIComponent(fa.id) : '', fb ? 'b=' + encodeURIComponent(fb.id) : ''].filter(Boolean).join('&');
+  }
+  const v3 = $('pVisor'); if (v3) { v3.hidden = !url3; if (url3) v3.href = url3; }
   $('pCliente').textContent = [p.constructora, p.cliente ? 'Cliente: ' + p.cliente : ''].filter(Boolean).join(' · ');
   estadoGuardado(p.actualizado ? 'Actualizado ' + cuando(p.actualizado) : '');
   ver('vPres'); tab('rubros');

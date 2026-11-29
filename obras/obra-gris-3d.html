@@ -123,8 +123,8 @@ const RUB=[
  {n:'12',t:'Piscina (estructura)',c:'#2a8fa8',d:'Bases, columnas, vigas de fondo, losa de fondo de 25 cm y paredes de 20 cm de H°A° fck 300. La piscina queda en voladizo sobre el desnivel del terreno.'},
  {n:'13',t:'Jacuzzi',c:'#6c5aa8',d:'Versión A: jacuzzi de H°A° con vigas, losa de fondo y paredes. Versión B: jacuzzi prefabricado apoyado sobre la losa del deck, que se cierra; las bases y columnas quedan porque sostienen el deck.'},
  {n:'14',t:'Quincho (churrasquera)',c:'#a8613d',d:'Versión A: bases, columnas de H°A° hasta el piso, vigas y losa del piso, estructura metálica (columnitas de tubo y vigas cajón) y chapa. Versión B: pasa a una etapa posterior; quedan 5 de sus 6 bases y columnas porque sostienen el deck.'},
- {n:'16',t:'Conducción de obra',c:'#555b60',d:'Conducción de obra de CIPRODEC: USD 1.000 por mes durante 6 meses. No tiene elementos en el modelo.'},
- {n:'15',t:'Equipo de encofrado y de obra',c:'#c08a2c',d:'Placas fenólicas, tirantes y puntales que se compran una vez y se reutilizan en las 7 etapas, andamio tubular para los apoyos altos y vibrador. Se resaltan los elementos que se encofran.'}
+ {n:'15',t:'Equipo de encofrado y de obra',c:'#c08a2c',d:'Placas fenólicas, tirantes y puntales que se compran una vez y se reutilizan en las 7 etapas, andamio tubular para los apoyos altos y vibrador. Se resaltan los elementos que se encofran.'},
+ {n:'16',t:'Conducción de obra',c:'#555b60',d:'Conducción de obra de CIPRODEC: USD 1.000 por mes durante 6 meses. No tiene elementos en el modelo.'}
 ];
 const ENC=/^(3\.2|4\.1|5\.|6\.|7\.[13-7]|12\.[1-35]|13\.[1-35]|14\.[1-4])$/;
 let ver='A', cur=null, item=null;
@@ -218,7 +218,7 @@ function apply(){
     else if(r==='15')on=ENC.test(u.code);
     else on=rubOf(u.code)===r;
     m.material=on?matFor(rubOf(u.code)):ghostMat;m.userData.on=on;});
-  const two=r==='2'||(it&&it.startsWith('2.'));
+  const two=r==='2'||!!(it&&it.startsWith('2.'));
   cutM.visible=two&&ver==='A'&&(!it||it==='2.1'||it==='2.3');cutMB.visible=two&&ver==='B'&&(!it||it==='2.1'||it==='2.3');
   fillM.visible=two&&(!it||it==='2.4'||it==='2.5');
   pits.forEach(p=>p.visible=two&&p.userData.vv.includes(ver)&&(!it||it==='2.2'));

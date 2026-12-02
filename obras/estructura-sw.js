@@ -1,6 +1,6 @@
 /* Visor de estructura Lote 10A: funciona sin señal en la obra una vez abierto. Red primero; si no hay señal, lo guardado. */
-const C = 'estructura-10a-v3';
-const BASE = ['./estructura-hernandarias.html', './estructura-hernandarias-datos.json?v=20261202b', './estructura-icon-192.png',
+const C = 'estructura-10a-v4';
+const BASE = ['./estructura-hernandarias.html', './estructura-hernandarias-datos.json?v=20261202c', './estructura-icon-192.png',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => Promise.all(BASE.map(u => fetch(u, u.startsWith('http') ? { mode: 'no-cors' } : {}).then(r => c.put(u, r)).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('estructura-10a') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

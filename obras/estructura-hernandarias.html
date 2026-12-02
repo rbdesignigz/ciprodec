@@ -145,13 +145,23 @@ new ResizeObserver(resize).observe(cv.parentElement);
 const matCache={};
 function mat(t){if(!matCache[t]){matCache[t]=new THREE.MeshStandardMaterial({color:new THREE.Color(css(TYPES[t][1])),roughness:.75,metalness:0,transparent:true,opacity:t==='slab'?.88:1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})}return matCache[t]}
 const edgeMat=new THREE.LineBasicMaterial({color:0x1b2230,transparent:true,opacity:.35});
-const selMat=new THREE.MeshStandardMaterial({color:0xffc400,emissive:0x8a5a00,emissiveIntensity:.5,roughness:.5});
+const selMat=new THREE.MeshStandardMaterial({color:0xffc400,emissive:0x8a5a00,emissiveIntensity:.5,roughness:.5,side:THREE.DoubleSide});
 const dimMat={};
 function box(e,x0,x1,y0,y1,z0,z1,key,t){const g=new THREE.BoxGeometry(Math.max(x1-x0,.02),Math.max(z1-z0,.02),Math.max(y1-y0,.02));const m=new THREE.Mesh(g,mat(t||e.t));m.position.copy(P((x0+x1)/2,(y0+y1)/2,(z0+z1)/2));add(m,e,key);return m}
 function add(m,e,key){m.userData={e,key};const l=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat);m.add(l);S.add(m);meshes.push(m);(e.m=e.m||[]).push(m)}
+function prism(e,q,zt,zb,key){/* q: 4 esquinas [x,y] en orden; zt/zb: cota superior/inferior en cada esquina */
+ const V=i=>P(q[i][0],q[i][1],zt[i]),B=i=>P(q[i][0],q[i][1],zb[i]);const v=[...[0,1,2,3].map(B),...[0,1,2,3].map(V)];
+ const f=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+ const pos=[];f.forEach(t=>t.forEach(i=>pos.push(v[i].x,v[i].y,v[i].z)));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat(e.t));m.material.side=THREE.DoubleSide;add(m,e,key);return m}
+const zPl=(pl,x,y)=>pl.z0+pl.s*pl.sign*((pl.axis==='x'?x:y)-pl.c0);
 function build(){
  for(const e of els){
   if(e.t==='col'){const hx=e.dx/2,hy=e.dy/2;const zs=[e.z0,...CUTS.filter(z=>z>e.z0+.05&&z<e.z1-.05),e.z1];for(let i=0;i<zs.length-1;i++)box(e,e.x-hx,e.x+hx,e.y-hy,e.y+hy,zs[i],zs[i+1],zs[i+1])}
+  else if(e.t==='beam'&&e.rs){const[a,b]=[e.p0,e.p1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/L*e.b/2,ny=(b[0]-a[0])/L*e.b/2;const sm=e.rs.lin?[e.rs.smp[0],e.rs.smp[e.rs.smp.length-1]]:e.rs.smp;
+   for(let i=0;i<sm.length-1;i++){const[t0,T0,l0]=sm[i],[t1,T1,l1]=sm[i+1];const p=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];const A=p(t0),Bq=p(t1);
+    prism(e,[[A[0]-nx,A[1]-ny],[Bq[0]-nx,Bq[1]-ny],[Bq[0]+nx,Bq[1]+ny],[A[0]+nx,A[1]+ny]],[T0,T1,T1,T0],[l0-e.h,l1-e.h,l1-e.h,l0-e.h],e.z)}}
+  else if(e.t==='slab'&&e.pl){const[x0,x1,y0,y1]=e.box,q=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],zt=q.map(([x,y])=>zPl(e.pl,x,y));prism(e,q,zt,zt.map(z=>z-e.h),e.z)}
   else if(e.t==='beam'){const[a,b]=[e.p0,e.p1];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const g=new THREE.BoxGeometry(L,e.h,e.b);const m=new THREE.Mesh(g,mat('beam'));m.position.copy(P((a[0]+b[0])/2,(a[1]+b[1])/2,e.z-e.h/2));m.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]);add(m,e,e.z)}
   else if(e.t==='slab'){const[x0,x1,y0,y1]=e.box;box(e,x0,x1,y0,y1,e.z-e.h,e.z,e.z)}
   else if(e.t==='base'){box(e,e.x-e.Bx/2,e.x+e.Bx/2,e.y-e.By/2,e.y+e.By/2,e.top-e.H,e.top,-3.2)}
@@ -291,7 +301,7 @@ function center(e){if(e.t==='col'||e.t==='base')return[e.x,e.y];if(e.t==='beam')
 function whereTxt(e){const[cx,cy]=center(e);
  if(e.t==='col')return`Columna en el cruce de los ejes x ${nf(e.x)} y ${nf(e.y)}. Va desde ${LV(e.z0)} hasta ${LV(e.z1)}${e.tipo==='tabique'?'; es un tabique: queda dentro de la pared, con el lado largo '+(e.ori==='x'?'este–oeste':'norte–sur'):''}.`;
  if(e.t==='beam'){const v=Math.abs(e.p0[0]-e.p1[0])<.05,h=Math.abs(e.p0[1]-e.p1[1])<.05;return`Viga de ${LV(e.z)}${v?`, sobre el eje x ${nf(e.p0[0])}, de y ${nf(Math.min(e.p0[1],e.p1[1]))} a y ${nf(Math.max(e.p0[1],e.p1[1]))}`:h?`, sobre el eje y ${nf(e.p0[1])}, de x ${nf(Math.min(e.p0[0],e.p1[0]))} a x ${nf(Math.max(e.p0[0],e.p1[0]))}`:', en diagonal'}.`}
- if(e.t==='slab'){const b=e.box;return`${e.cant?'Voladizo':'Losa'} de ${LV(e.z)}, entre los ejes x ${nf(b[0])} a ${nf(b[1])} e y ${nf(b[2])} a ${nf(b[3])}.`}
+ if(e.t==='slab'){const b=e.box;return`${e.cant?'Voladizo':e.pl?'Losa de techo inclinada (5 %)':'Losa'} de ${LV(e.z)}, entre los ejes x ${nf(b[0])} a ${nf(b[1])} e y ${nf(b[2])} a ${nf(b[3])}.`}
  if(e.t==='base')return`Base bajo la columna ${e.col}, en el cruce de los ejes x ${nf(e.x)} y ${nf(e.y)}. Cara superior a ${nf(e.top)}.`;
  if(e.t==='wall')return`Muro de ${LV(e.z0)} a ${LV(e.z1)}, entre x ${nf(e.box[0])} a ${nf(e.box[1])} e y ${nf(e.box[2])} a ${nf(e.box[3])}.`;
  return`Escalera de ${LV(e.z0)} a ${LV(e.z0+e.dz)}, entre x ${nf(e.box[0])} a ${nf(e.box[1])} e y ${nf(e.box[2])} a ${nf(e.box[3])}.`}
@@ -321,14 +331,14 @@ function conHtml(e){if(!e.con||!e.con.length)return'';return`<div class="chips">
 /* ---------- ficha ---------- */
 const NOTES={
  col:e=>[`Se hormigona por tramos, uno por nivel: en cada piso las barras siguen 1,00 m por encima de la losa para empalmar con el tramo siguiente.`,e.nace?`Nace sobre la viga de transferencia V271: las barras arrancan ancladas dentro de la viga (no tiene base propia).`:`El primer tramo arranca del fondo de la base ${e.base||''} con pata de 30 cm; las 4 barras de esquina abren la pata en diagonal hacia las esquinas de la base.`,`El último tramo termina con gancho dentro de la viga superior.`,`Estribos cerrados cada 12,5 cm; a 10 cm en los 50 cm junto a cada viga.`,e.L>=.45?'Las ramas intermedias (ganchos) abrazan las barras de las caras largas cada ~30 cm.':''],
- beam:e=>[`Barras inferiores y superiores corridas de punta a punta, con gancho en los extremos dentro de las columnas o vigas de apoyo.`,`Estribos cerrados con ganchos a 135°; el primero a 5 cm de la cara del apoyo.`,e.tr?'Viga de transferencia: recibe las columnas C13 y C47. Respetar la doble capa superior y la contraflecha de 1 cm.':'',e.apoyo?`Apoyo: ${e.apoyo}.`:''],
- slab:e=>e.cant?[`La armadura superior del voladizo nace dentro del paño vecino y pasa sobre la viga de borde: no cortar sobre la viga.`,'Usar separadores para que la armadura superior quede arriba.']:e.ground?['Platea sobre terreno compactado, con film de polietileno debajo.']:[`Armadura inferior en malla: las barras de la dirección corta van abajo.`,`Armadura superior sobre cada viga de apoyo con patas, largo 0,30 de la suma de las luces vecinas.`,`Recubrimiento libre 2 cm (4 cm en piscina y tanque).`],
+ beam:e=>[e.rs?`Viga de techo: la cara superior sigue la pendiente de la losa (${nf(e.rs.smp[0][1])} a ${nf(e.rs.smp[e.rs.smp.length-1][1])})`+(e.rs.smp.some(r=>r[1]-r[2]>.005)?'; de un lado hay piso plano, así que la viga crece hacia arriba hasta el techo y el fondo queda plano.':', con el fondo también inclinado y la misma sección.'):'',`Barras inferiores y superiores corridas de punta a punta, con gancho en los extremos dentro de las columnas o vigas de apoyo.`,`Estribos cerrados con ganchos a 135°; el primero a 5 cm de la cara del apoyo.`,e.tr?'Viga de transferencia: recibe las columnas C13 y C47. Respetar la doble capa superior y la contraflecha de 1 cm.':'',e.apoyo?`Apoyo: ${e.apoyo}.`:''],
+ slab:e=>e.pl&&!e.cant?['Losa de techo inclinada al 5 % con espesor constante: la chapa apoya encima siguiendo la misma pendiente.',`Cara superior de ${nf(e.zr[0])} (borde bajo) a ${nf(e.zr[1])} (borde alto). Encofrar el fondo inclinado.`,'Armadura inferior en malla y superior sobre los apoyos, igual que una losa plana.']:e.cant?[`La armadura superior del voladizo nace dentro del paño vecino y pasa sobre la viga de borde: no cortar sobre la viga.`,'Usar separadores para que la armadura superior quede arriba.']:e.ground?['Platea sobre terreno compactado, con film de polietileno debajo.']:[`Armadura inferior en malla: las barras de la dirección corta van abajo.`,`Armadura superior sobre cada viga de apoyo con patas, largo 0,30 de la suma de las luces vecinas.`,`Recubrimiento libre 2 cm (4 cm en piscina y tanque).`],
  base:e=>[`Hormigón de limpieza de 5 cm sobre la roca sana antes de colocar la parrilla.`,`Parrilla con patas en los dos sentidos; recubrimiento 7,5 cm.`,`Las barras de la columna ${e.col} llegan al fondo con pata de 30 cm; las de esquina abiertas en diagonal.`],
  wall:e=>[`Armadura en las dos caras; verticales con espera de 60 cm en la base corrida.`,`Impermeabilizar y colocar drenaje del lado de la tierra.`,e.nota||''],
  stair:e=>[`Las barras principales van abajo, con esperas ancladas en la viga o losa de llegada y de salida.`,`Barras superiores con pata en los dos apoyos.`]};
-function facts(e){const f=({col:()=>[['Sección',`20 × ${cm(e.L)} cm${e.tipo==='tabique'?' (tabique)':''}`],['Hormigón',`H-${e.fc}`],['Barras',`${2*e.n} Ø${e.db}`],['Desde / hasta',`${nf(e.z0)} → ${nf(e.z1)}`],['Ubicación (ejes)',`x ${nf(e.x)} · y ${nf(e.y)}`],['Base',e.base?e.base:'sobre V271']],
- beam:()=>[['Sección',`${cm(e.b)} × ${cm(e.h)} cm`],['Largo',`${nf(e.L)} m`],['Hormigón',`H-${e.fc}`],['Cara superior',`${nf(e.z)}`],['De',`x ${nf(e.p0[0])} · y ${nf(e.p0[1])}`],['A',`x ${nf(e.p1[0])} · y ${nf(e.p1[1])}`]],
- slab:()=>[['Espesor',`${cm(e.h)} cm`],['Medidas',`${nf(e.lx)} × ${nf(e.ly)} m`],['Hormigón',`H-${e.fc}`],['Cara superior',nf(e.z)],...(e.cant?[['Superior',`Ø${e.bar[0]} c/${sp(e.bar[1])}`],['Inferior','Ø8 c/25']]:e.ground?[['Malla','Ø8 c/20'],['','']]:[['Inferior x',`Ø${e.barx[0]} c/${sp(e.barx[1])}`],['Inferior y',`Ø${e.bary[0]} c/${sp(e.bary[1])}`]])],
+function facts(e){const f=({col:()=>[['Sección',`20 × ${cm(e.L)} cm${e.tipo==='tabique'?' (tabique)':''}`],['Hormigón',`H-${e.fc}`],['Barras',`${2*e.n} Ø${e.db}`],['Desde / hasta',`${nf(e.z0)} → ${nf(e.z1)}`+(e.z1o?` (techo en pendiente: +${cm(e.z1-e.z1o)} cm)`:'')],['Ubicación (ejes)',`x ${nf(e.x)} · y ${nf(e.y)}`],['Base',e.base?e.base:'sobre V271']],
+ beam:()=>[['Sección',`${cm(e.b)} × ${cm(e.h)} cm`],['Largo',`${nf(e.L)} m`],['Hormigón',`H-${e.fc}`],['Cara superior',e.rs?`${nf(e.rs.smp[0][1])} → ${nf(e.rs.smp[e.rs.smp.length-1][1])}`:`${nf(e.z)}`],['De',`x ${nf(e.p0[0])} · y ${nf(e.p0[1])}`],['A',`x ${nf(e.p1[0])} · y ${nf(e.p1[1])}`]],
+ slab:()=>[['Espesor',`${cm(e.h)} cm`],['Medidas',`${nf(e.lx)} × ${nf(e.ly)} m`],['Hormigón',`H-${e.fc}`],['Cara superior',e.zr?`${nf(e.zr[0])} a ${nf(e.zr[1])} (5 % ${({S:'al sur',N:'al norte',E:'al este',O:'al oeste'})[e.down]})`:nf(e.z)],...(e.cant?[['Superior',`Ø${e.bar[0]} c/${sp(e.bar[1])}`],['Inferior','Ø8 c/25']]:e.ground?[['Malla','Ø8 c/20'],['','']]:[['Inferior x',`Ø${e.barx[0]} c/${sp(e.barx[1])}`],['Inferior y',`Ø${e.bary[0]} c/${sp(e.bary[1])}`]])],
  base:()=>[['Medidas',`${nf(e.Bx)} × ${nf(e.By)} × ${nf(e.H)} m`],['Columna',e.col],['Hormigón','H-30'],['Cara superior',nf(e.top)],['Parrilla',`Ø${e.bar[0]} c/${sp(e.bar[1])}`],['Carga de servicio',`${Math.round(e.P)} kN`]],
  wall:()=>[['Espesor',`${cm(e.th)} cm`],['Largo × alto',`${nf(e.L)} × ${nf(e.H)} m`],['Hormigón','H-30'],['Zapata',`${nf(e.B)} × 0,30 m`],['Desde',nf(e.z0)],['Hasta',nf(e.z1)]],
  stair:()=>[['Escalones',e.n],['Ancho',`${nf(e.w)} m`],['Losa',`${cm(e.t_)} cm`],['Desnivel',`${nf(e.dz)} m`],['Principal',`Ø${e.pr[0]} c/${sp(e.pr[1])}`],['Repartición',`Ø${e.rep[0]} c/${sp(e.rep[1])}`]]})[e.t]();
@@ -376,7 +386,7 @@ $('grab').onclick=()=>{const s=$('side');if(s.classList.contains('min')){s.class
 new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});bg();
 
 function loop(){requestAnimationFrame(loop);ctl.update();R.render(S,cam)}
-async function load(){const res=await fetch('./estructura-hernandarias-datos.json?v=20261202b');const tot=+res.headers.get('Content-Length')||0;const rd=res.body.getReader();let got=0,ch=[];
+async function load(){const res=await fetch('./estructura-hernandarias-datos.json?v=20261202c');const tot=+res.headers.get('Content-Length')||0;const rd=res.body.getReader();let got=0,ch=[];
  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('load').textContent=`Cargando la estructura… ${Math.round(got/1024)} KB`+(tot?` de ${Math.round(tot/1024)}`:'')}
  const buf=new Uint8Array(got);let o=0;for(const c of ch){buf.set(c,o);o+=c.length}D=JSON.parse(new TextDecoder().decode(buf));els=D.els;els.forEach(e=>{byId[e.id]=e});
  resize();build();apply();fitTo(meshes,ISO.clone());panel();$('load').remove();loop();

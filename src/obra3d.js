@@ -10,12 +10,54 @@ function crearVisor(caja, M) {
   const cv = document.createElement('canvas'); caja.prepend(cv);
   const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: false });
   if (!gl) throw new Error('Este navegador no tiene WebGL activado.');
-  const vs = 'attribute vec3 p;attribute vec3 n;uniform mat4 M;varying vec3 vn;varying float vz;void main(){vn=n;vz=p.z;gl_Position=M*vec4(p,1.0);}';
-  const fs = 'precision mediump float;uniform vec3 c;uniform float cut;uniform float a;varying vec3 vn;varying float vz;void main(){if(vz>cut)discard;vec3 N=normalize(vn);vec3 L=normalize(vec3(-0.45,-0.6,0.66));float d=max(dot(N,L),0.0)+0.35*max(dot(N,-L),0.0);float sky=0.5+0.5*N.z;vec3 col=c*(0.42+0.13*sky+0.5*d);col=mix(col,col*vec3(0.92,0.96,1.05),0.35*(1.0-d));gl_FragColor=vec4(col,a);}';
-  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
-  const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n');
-  const uM = gl.getUniformLocation(pr, 'M'), uC = gl.getUniformLocation(pr, 'c'), uCut = gl.getUniformLocation(pr, 'cut'), uA = gl.getUniformLocation(pr, 'a');
+  const PREC = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+  const vs = 'attribute vec3 p;attribute vec3 n;uniform mat4 M;uniform mat4 LS;varying vec3 vn;varying vec3 vw;varying vec4 vl;void main(){vn=n;vw=p;vl=LS*vec4(p,1.0);gl_Position=M*vec4(p,1.0);}';
+  const fs = PREC + [
+    'uniform vec3 c;uniform float cut;uniform float a;uniform float tipo;uniform vec3 eye;uniform vec3 L;uniform sampler2D sm;uniform float usaSombra;',
+    'varying vec3 vn;varying vec3 vw;varying vec4 vl;',
+    'float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}',
+    'float ns(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}',
+    'float unpack(vec4 v){return dot(v,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}',
+    'float sombra(){if(usaSombra<0.5)return 1.0;vec3 q=vl.xyz/vl.w*0.5+0.5;if(q.x<0.0||q.x>1.0||q.y<0.0||q.y>1.0)return 1.0;float s=0.0;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float d=unpack(texture2D(sm,q.xy+vec2(float(i),float(j))/2048.0));s+=(q.z-0.0015>d)?0.0:1.0;}return s/9.0;}',
+    'void main(){if(vw.z>cut)discard;vec3 N=normalize(vn);vec3 V=normalize(eye-vw);if(dot(N,V)<0.0)N=-N;',
+    'vec3 col=c;float sp=0.0;',
+    'if(tipo>0.5&&tipo<1.5){float g=ns(vw.xy*3.0)*0.6+ns(vw.xy*0.6)*0.4;col=c*(0.78+0.4*g);}',            // pasto
+    'else if(tipo>1.5&&tipo<2.5){float g=ns(vw.xy*1.3+vw.z);col=c*(0.7+0.55*g);}',                         // follaje
+    'else if(tipo>2.5&&tipo<3.5){float w=ns(vw.xy*1.5+vec2(0.0,vw.x*0.2))*0.5+ns(vw.xy*5.0)*0.5;col=mix(c,vec3(0.75,0.88,0.95),0.25*w);sp=0.9;}', // agua
+    'else if(tipo>3.5&&tipo<4.5){sp=1.0;}',                                                                   // vidrio
+    'else if(tipo>4.5&&tipo<5.5){vec2 q=vec2(vw.x+vw.y,vw.z)*4.0;float g=ns(q)*0.7+ns(q*3.1)*0.3;col=c*(0.62+0.7*g);}', // piedra
+    'else if(tipo>5.5&&tipo<6.5){float g=ns(vec2(vw.x*0.8+vw.y*0.8,vw.z*30.0+vw.x*12.0));col=c*(0.8+0.35*g);}',        // madera
+    'else if(tipo>6.5&&tipo<7.5){col=c*(0.9+0.15*ns(vw.xy*8.0));}',                                          // asfalto
+    'else if(tipo>7.5&&tipo<8.5){vec2 f=fract(vw.xy/vec2(0.8,0.6));float j=step(0.97,max(f.x,f.y));col=c*(0.92+0.1*ns(vw.xy*6.0))*(1.0-0.25*j);}', // piso
+    'else if(tipo>8.5&&tipo<9.5){col=c*(0.85+0.25*ns(vw.xy*4.0+vw.z*4.0));}',                                // tierra
+    'else if(tipo>9.5){col=c*(0.96+0.05*ns(vec2(vw.x+vw.y,vw.z)*6.0));}',                                     // revoque
+    'float d=max(dot(N,L),0.0);float sh=d>0.0?sombra():1.0;float sky=0.5+0.5*N.z;',
+    'vec3 amb=col*(0.36+0.16*sky)*vec3(0.95,0.98,1.06);vec3 dif=col*0.62*d*sh*vec3(1.05,1.0,0.93);',
+    'vec3 R=reflect(-L,N);float s=pow(max(dot(R,V),0.0),40.0)*sp*sh;float fr=sp*pow(1.0-max(dot(N,V),0.0),3.0);',
+    'vec3 o=amb+dif+vec3(s)+fr*vec3(0.55,0.7,0.85);float al=a+(1.0-a)*min(1.0,fr+s);gl_FragColor=vec4(o,al);}'
+  ].join('');
+  const vsS = 'attribute vec3 p;uniform mat4 LS;varying float z;varying float vz;void main(){vz=p.z;vec4 q=LS*vec4(p,1.0);z=q.z/q.w*0.5+0.5;gl_Position=q;}';
+  const fsS = PREC + 'uniform float cut;varying float z;varying float vz;vec4 pack(float d){vec4 e=fract(d*vec4(1.0,255.0,65025.0,16581375.0));e-=e.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);return e;}void main(){if(vz>cut)discard;gl_FragColor=pack(z);}';
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(o)); return o; };
+  const prog = (a, b) => { const o = gl.createProgram(); gl.attachShader(o, sh(gl.VERTEX_SHADER, a)); gl.attachShader(o, sh(gl.FRAGMENT_SHADER, b)); gl.linkProgram(o); return o; };
+  const pr = prog(vs, fs), prS = prog(vsS, fsS); gl.useProgram(pr);
+  const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n'), aPS = gl.getAttribLocation(prS, 'p');
+  const U = n => gl.getUniformLocation(pr, n);
+  const uM = U('M'), uC = U('c'), uCut = U('cut'), uA = U('a'), uT = U('tipo'), uEye = U('eye'), uL = U('L'), uLS = U('LS'), uSm = U('sm'), uUS = U('usaSombra');
+  const uLS2 = gl.getUniformLocation(prS, 'LS'), uCut2 = gl.getUniformLocation(prS, 'cut');
+  const TIPOS = { pasto: 1, follaje: 2, agua: 3, vidrio: 4, piedra: 5, madera: 6, asfalto: 7, piso: 8, tierra: 9, revoque: 10 };
+  const MAT = M.material || {}, SIN_SOMBRA = new Set(M.sinSombra || []), FUERA = new Set(['rio', 'entorno_pasto', 'arbol_tronco', 'arbol_copa']);
+  const LUZ = (() => { const v = [-0.42, -0.55, 0.72], l = Math.hypot(...v); return v.map(x => x / l); })();
+  /* mapa de sombras (profundidad empaquetada en RGBA) */
+  const SM = 2048, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fbo = gl.createFramebuffer(), rb = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SM, SM);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  const sombraOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let sombraSucia = true;
   const hex = h => [1, 3, 5].map(i => parseInt(String(h || '#cccccc').substr(i, 2), 16) / 255);
   const mallas = {}; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
   for (const k in M.mallas) {
@@ -26,13 +68,13 @@ function crearVisor(caja, M) {
       const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       [a, b, c].forEach((q, j) => {
-        for (let d = 0; d < 3; d++) { const v = P[q + d]; pos[(t + j) * 3 + d] = v; if (v < mn[d]) mn[d] = v; if (v > mx[d]) mx[d] = v; }
+        for (let d = 0; d < 3; d++) { const v = P[q + d]; pos[(t + j) * 3 + d] = v; if (!FUERA.has(k)) { if (v < mn[d]) mn[d] = v; if (v > mx[d]) mx[d] = v; } }
         nor[(t + j) * 3] = nx; nor[(t + j) * 3 + 1] = ny; nor[(t + j) * 3 + 2] = nz;
       });
     }
     const bp = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
     const bn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bn); gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
-    mallas[k] = { bp, bn, n, pos, col: hex((M.colores || {})[k]), vis: true };
+    mallas[k] = { bp, bn, n, pos, col: hex((M.colores || {})[k]), vis: true, tipo: TIPOS[MAT[k]] || 0 };
   }
   const C = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
   const R = Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / 2;
@@ -49,7 +91,7 @@ function crearVisor(caja, M) {
     return { e, x, y, z };
   }
   function matriz() {
-    const W = cv.width, H = cv.height, asp = W / H, f = 1 / TF, near = R * 0.02, far = R * 20;
+    const W = cv.width, H = cv.height, asp = W / H, f = 1 / TF, near = R * 0.02, far = R * 40;
     const { e, x, y, z } = base();
     const Pm = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
     const V = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
@@ -57,20 +99,43 @@ function crearVisor(caja, M) {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + j] * V[i * 4 + k]; o[i * 4 + j] = s; }
     return o;
   }
+  function matLuz() {
+    const r = R * 1.15, c = C, z = LUZ, up = [0, 0, 1];
+    let x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]]; let l = Math.hypot(...x); x = x.map(v => v / l);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    const e = [c[0] + z[0] * r * 2, c[1] + z[1] * r * 2, c[2] + z[2] * r * 2], n = r * 0.5, f = r * 3.5;
+    const V = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
+    const P = [1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1];
+    const o = new Float32Array(16);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + j] * V[i * 4 + k]; o[i * 4 + j] = s; }
+    return o;
+  }
+  const LSM = matLuz();
+  function pasadaSombra() {
+    if (!sombraOk) return; gl.useProgram(prS); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SM, SM);
+    gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+    gl.uniformMatrix4fv(uLS2, false, LSM); gl.uniform1f(uCut2, corte);
+    for (const k in mallas) { const m = mallas[k]; if (!m.vis || SIN_SOMBRA.has(k) || FUERA.has(k) && k !== 'arbol_copa' && k !== 'arbol_tronco') continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.bp); gl.enableVertexAttribArray(aPS); gl.vertexAttribPointer(aPS, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(pr); sombraSucia = false;
+  }
   let raf = 0;
   function dibujar() {
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
+      if (sombraSucia) pasadaSombra();
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
       cuadro = matriz(); gl.uniformMatrix4fv(uM, false, cuadro); gl.uniform1f(uCut, corte);
+      gl.uniformMatrix4fv(uLS, false, LSM); gl.uniform3fv(uL, LUZ); gl.uniform3fv(uEye, base().e); gl.uniform1f(uUS, sombraOk ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uSm, 0);
       const ALFA = M.alfa || { losas: 0.55 };
       const orden = Object.keys(mallas).sort((a, b) => (a in ALFA) - (b in ALFA));
       for (const k of orden) {
         const m = mallas[k]; if (!m.vis) continue;
         if (k in ALFA) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(uA, ALFA[k]); }
         else { gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(uA, 1); }
-        gl.uniform3fv(uC, m.col);
+        gl.uniform3fv(uC, m.col); gl.uniform1f(uT, m.tipo);
         gl.bindBuffer(gl.ARRAY_BUFFER, m.bp); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, m.bn); gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLES, 0, m.n);
@@ -95,7 +160,7 @@ function crearVisor(caja, M) {
     const d = [0, 1, 2].map(i => -z[i] + x[i] * nx * TF * asp + y[i] * ny * TF);
     let mejor = Infinity;
     for (const k in mallas) {
-      const m = mallas[k]; if (!m.vis) continue; const P = m.pos;
+      const m = mallas[k]; if (!m.vis || FUERA.has(k)) continue; const P = m.pos;
       for (let t = 0; t < m.n * 3; t += 9) {
         const e1x = P[t + 3] - P[t], e1y = P[t + 4] - P[t + 1], e1z = P[t + 5] - P[t + 2];
         const e2x = P[t + 6] - P[t], e2y = P[t + 7] - P[t + 1], e2z = P[t + 8] - P[t + 2];
@@ -132,9 +197,9 @@ function crearVisor(caja, M) {
   new MutationObserver(dibujar).observe(document.documentElement, { attributes: true });
   return {
     cv, R, C, cam, dibujar, proyectar, tocar, fueArrastre: () => movido > 6,
-    capas(keys, on) { keys.forEach(k => { if (mallas[k]) mallas[k].vis = on; }); dibujar(); },
+    capas(keys, on) { keys.forEach(k => { if (mallas[k]) mallas[k].vis = on; }); sombraSucia = true; dibujar(); },
     vista(v) { cam.yaw = v.yaw; cam.pitch = v.pitch; cam.dist = R * (v.f || 1.6); const t = v.t || C; cam.tx = t[0]; cam.ty = t[1]; cam.tz = t[2]; dibujar(); },
-    corte(z) { corte = z; dibujar(); },
+    corte(z) { corte = z; sombraSucia = true; dibujar(); },
     camara() { return { yaw: +cam.yaw.toFixed(3), pitch: +cam.pitch.toFixed(3), dist: +cam.dist.toFixed(2), t: [cam.tx, cam.ty, cam.tz].map(v => +v.toFixed(2)) }; },
     irA(c) { if (!c) return; Object.assign(cam, { yaw: c.yaw, pitch: c.pitch, dist: c.dist, tx: c.t[0], ty: c.t[1], tz: c.t[2] }); dibujar(); },
     alDibujar(f) { alDibujar = f; }
@@ -186,7 +251,7 @@ async function panelModelo(obra) {
 }
 
 function armarControles(V, M) {
-  const EST = { 'definido': 'ok', 'propuesta': 'prop', 'a definir': 'adef' };
+  const EST = { 'definido': 'ok', 'propuesta': 'prop', 'a definir': 'adef', 'referencia': 'ref' };
   $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
   (M.capas || []).forEach(c => { if (c.on === false) V.capas(c.keys, false); });
   $('capas').onchange = e => { const i = e.target.closest('input[data-k]'); if (i) V.capas(i.dataset.k.split(','), i.checked); };

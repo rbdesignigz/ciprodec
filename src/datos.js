@@ -19,6 +19,15 @@ export const PERMISOS = {
   inmobiliaria: ['propiedades'],
   cliente: []
 };
+/* Clientes con acceso dado por CIPRODEC: ingresan con un usuario (sin @) y la contraseña que les pasamos.
+   Por dentro el usuario es un email interno usuario@clientes.ciprodec.com que no necesita verificación. */
+export const DOMINIO_CLIENTES = 'clientes.ciprodec.com';
+export function emailDeUsuario(u) {
+  u = String(u || '').trim().toLowerCase();
+  if (!u) return '';
+  return u.includes('@') ? u : u.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9._-]+/g, '') + '@' + DOMINIO_CLIENTES;
+}
+export const esUsuarioInterno = email => String(email || '').toLowerCase().endsWith('@' + DOMINIO_CLIENTES);
 const PUBLICAS = ['noticias', 'propiedades', 'obras', 'ediciones', 'fuentes', 'ajustes'];
 
 /* ---------- utilidades ---------- */
@@ -191,7 +200,7 @@ export async function alCambiarSesion(cb) {
       if (!u) return cb({ motivo: 'sin-sesion' });
       const email = (u.email || '').toLowerCase();
       const google = (u.providerData || []).some(p => p.providerId === 'google.com');
-      if (!u.emailVerified && !google) return cb({ usuario: u, motivo: 'sin-verificar' });
+      if (!u.emailVerified && !google && !esUsuarioInterno(email)) return cb({ usuario: u, motivo: 'sin-verificar' });
       const perfil = await perfilDe(email);
       cb(perfil ? { usuario: u, perfil, motivo: 'ok' } : { usuario: u, motivo: 'no-autorizado' });
     });
@@ -207,7 +216,42 @@ export async function entrarGoogle() {
 }
 export async function entrarEmail(email, clave) {
   const { A, auth } = await firebase();
-  await A.signInWithEmailAndPassword(auth, email.trim(), clave);
+  await A.signInWithEmailAndPassword(auth, emailDeUsuario(email), clave);
+}
+/* Panel: crea el usuario y la contraseña de un cliente sin cerrar la sesión del personal
+   (usa una segunda instancia de Firebase) y lo autoriza como Cliente. Devuelve el email interno. */
+export async function crearAccesoCliente(usuario, clave, nombre) {
+  const email = emailDeUsuario(usuario);
+  if (!email || !esUsuarioInterno(email)) throw { message: 'Escribí un usuario sin @ (ej.: familia.gomez).' };
+  if (String(clave || '').length < 6) throw { code: 'auth/weak-password' };
+  const { A } = await firebase();
+  const app = await import(SDK + 'firebase-app.js');
+  const sec = app.getApps().find(x => x.name === 'alta') || app.initializeApp(CFG.firebase, 'alta');
+  const auth2 = A.getAuth(sec);
+  let yaExistia = false;
+  try { await A.createUserWithEmailAndPassword(auth2, email, clave); }
+  catch (e) {
+    if (e && e.code !== 'auth/email-already-in-use') throw e;
+    yaExistia = true;
+    await A.signInWithEmailAndPassword(auth2, email, clave).catch(() => {
+      throw { message: 'Ese usuario ya existe con otra contraseña. Elegí otro nombre de usuario.' };
+    });
+  }
+  await A.signOut(auth2).catch(() => {});
+  const prev = await obtener('usuarios', email).catch(() => null);
+  await guardar('usuarios', Object.assign({ notas: 'Acceso creado desde el panel (usuario: ' + email.split('@')[0] + ')' }, prev || {},
+    { id: email, email, nombre: nombre || (prev && prev.nombre) || '', rol: (prev && prev.rol) || 'cliente', activo: true }));
+  return { email, yaExistia };
+}
+/* Aviso por correo a CIPRODEC (FormSubmit). La primera vez llega un email para activar el envío. */
+export async function avisarCorreo(asunto, campos) {
+  const destino = CFG.avisosEmail; if (!destino || modo !== 'firebase') return;
+  try {
+    await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(destino), {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(Object.assign({ _subject: asunto, _template: 'table', _captcha: 'false' }, campos))
+    });
+  } catch (e) { }
 }
 export async function registrarEmail(email, clave) {
   const { A, auth } = await firebase();
@@ -234,9 +278,9 @@ export async function entrarDemo(email, rol) {
 export function mensajeError(e) {
   const c = (e && e.code) || '';
   const t = {
-    'auth/invalid-credential': 'Email o contraseña incorrectos.',
+    'auth/invalid-credential': 'Usuario o contraseña incorrectos.',
     'auth/wrong-password': 'Contraseña incorrecta.',
-    'auth/user-not-found': 'No hay una cuenta con ese email. Usá "Crear contraseña".',
+    'auth/user-not-found': 'No existe ese usuario. Revisá cómo te lo pasamos.',
     'auth/email-already-in-use': 'Ese email ya tiene cuenta: ingresá o recuperá la contraseña.',
     'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
     'auth/invalid-email': 'El email no es válido.',

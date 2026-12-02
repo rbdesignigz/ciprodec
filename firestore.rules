@@ -10,7 +10,8 @@ service cloud.firestore {
     }
     function verificado() {
       return request.auth != null && (request.auth.token.email_verified == true
-        || request.auth.token.firebase.sign_in_provider == 'google.com');
+        || request.auth.token.firebase.sign_in_provider == 'google.com'
+        || email().matches('.*@clientes[.]ciprodec[.]com'));
     }
     function superadmin() {
       return verificado() && email() in ['gerenciaciprodec@gmail.com', 'pablo.da.ber@gmail.com'];

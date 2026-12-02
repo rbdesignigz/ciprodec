@@ -59,9 +59,9 @@
       </div>
       <div id="loginReal">
         <button type="button" class="btn full" id="btnGoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/></svg><span class="es">Ingresar con Google</span><span class="pt">Entrar com Google</span></button>
-        <div class="sep">o con email</div>
+        <div class="sep">o con tu usuario</div>
         <form id="formEmail" class="panelform" style="display:grid;gap:12px" novalidate>
-          <div class="campo"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
+          <div class="campo"><label for="email"><span class="es">Usuario o email</span><span class="pt">Usuário ou email</span></label><input id="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
           <div class="campo"><label for="clave"><span class="es">Contraseña</span><span class="pt">Senha</span></label><input id="clave" type="password" autocomplete="current-password" minlength="6" required></div>
           <button type="submit" class="btn red full" id="btnEntrar"><span class="es">Ingresar</span><span class="pt">Entrar</span></button>
           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.9rem">
@@ -70,7 +70,7 @@
           </div>
         </form>
       </div>
-      <p style="font-size:.85rem;color:var(--muted)"><span class="es">El acceso es solo para emails autorizados por CIPRODEC. Si sos cliente y no podés entrar, escribinos por WhatsApp.</span><span class="pt">Acesso somente para emails autorizados pela CIPRODEC.</span></p>
+      <p style="font-size:.85rem;color:var(--muted)"><span class="es">Ingresá con el usuario y la contraseña que te pasó CIPRODEC. Si no podés entrar, escribinos por WhatsApp.</span><span class="pt">Acesso somente para emails autorizados pela CIPRODEC.</span></p>
     </div>
 
     <div id="vistaCuenta" hidden>
@@ -109,13 +109,13 @@ $('formEmail').onsubmit = async e => {
 };
 $('lnkCrear').onclick = async e => {
   e.preventDefault(); msg('');
-  if (!$('email').value || $('clave').value.length < 6) { msg('Escribí tu email y una contraseña nueva (mínimo 6 caracteres) y tocá otra vez "crear contraseña".', 'info'); return; }
+  if (!$('email').value.includes('@') || $('clave').value.length < 6) { msg('Escribí tu email y una contraseña nueva (mínimo 6 caracteres) y tocá otra vez "crear contraseña".', 'info'); return; }
   try { await D.registrarEmail($('email').value, $('clave').value); msg('Te enviamos un email para confirmar tu dirección. Abrilo, tocá el enlace y después ingresá acá.', 'ok'); }
   catch (er) { msg(D.mensajeError(er), 'err'); }
 };
 $('lnkOlvide').onclick = async e => {
   e.preventDefault(); msg('');
-  if (!$('email').value) { msg('Escribí tu email arriba y tocá otra vez "Olvidé mi contraseña".', 'info'); return; }
+  if (!$('email').value || !$('email').value.includes('@')) { msg('Si te dimos un usuario, pedinos una contraseña nueva por WhatsApp. Si ingresás con email, escribilo arriba y tocá otra vez "Olvidé mi contraseña".', 'info'); return; }
   try { await D.recuperarClave($('email').value); msg('Te enviamos un email para elegir una contraseña nueva.', 'ok'); } catch (er) { msg(D.mensajeError(er), 'err'); }
 };
 $('btnSalir').onclick = async () => { await D.salir(); location.reload(); };

@@ -176,11 +176,11 @@ const SEC = {
   },
   clientes: {
     col: 'obrasClientes', titulo: 'Obras de clientes',
-    ayuda: 'Área privada: cada cliente ve solo las obras donde figura su email, en "Ingresar" de la web. Recordá autorizar su email en Usuarios con el nivel Cliente.',
+    ayuda: 'Área privada: cada cliente ve solo las obras donde figura su usuario o email. Lo más simple: cargá la obra y después usá "Dar acceso a un cliente".',
     th: () => '', sub: x => [(x.clientes || []).join(', '), typeof x.avance === 'number' ? x.avance + '%' : ''].filter(Boolean).join(' · '),
     campos: [
       { k: 'titulo', l: 'Nombre de la obra', req: true },
-      { k: 'clientes', l: 'Emails de los clientes con acceso (uno por línea)', t: 'emails', req: true },
+      { k: 'clientes', l: 'Clientes con acceso (uno por línea)', t: 'emails', ayuda: 'Se completa solo al usar "Dar acceso a un cliente". También podés poner el email de un cliente que entra con Google.' },
       { k: 'ubicacion', l: 'Ubicación' }, { k: 'estado', l: 'Estado', ayuda: 'Ej.: En ejecución, Proyecto, Terminada' },
       { k: 'avance', l: 'Avance general (%)', t: 'num' },
       { k: 'descripcion', l: 'Descripción', t: 'area' },
@@ -229,6 +229,7 @@ async function abrirTab(t) {
 function cabecera(S, t) {
   return '<div class="hoja-h"><div><h2 style="font-size:1.5rem">' + esc(S.titulo) + '</h2>' + (S.ayuda ? '<p>' + esc(S.ayuda) + '</p>' : '') + '</div>' +
     '<button type="button" class="btn red" data-acc="nuevo" data-t="' + t + '">+ Agregar</button></div>' +
+    (t === 'clientes' && PERFIL.rol === 'admin' ? accesoHtml() : '') +
     (t === 'noticias' && D.modo === 'firebase' && PERFIL.rol === 'admin' && !ITEMS.length ? '<div class="aviso info" style="margin-bottom:12px">La base está vacía. <button type="button" class="mini" data-acc="importar">Importar el contenido actual de la web</button> (noticias, obras, precios y propiedades que hoy están en la carpeta data/).</div>' : '');
 }
 async function filas(S, items, t) {
@@ -243,6 +244,39 @@ async function filas(S, items, t) {
     '<button type="button" class="mini" data-acc="editar" data-t="' + t + '" data-i="' + i + '">Editar</button>' +
     '<button type="button" class="mini rojo" data-acc="borrar" data-t="' + t + '" data-i="' + i + '">Borrar</button></div></div>').join('');
 }
+/* ---------- Acceso de cliente: usuario + contraseña que CIPRODEC le pasa ---------- */
+function accesoHtml() {
+  return '<form id="fAcceso" class="sub" style="margin:0 0 18px;display:grid;gap:10px" autocomplete="off">' +
+    '<b>Dar acceso a un cliente (usuario y contraseña)</b>' +
+    '<div class="ayuda">Elegí la obra, inventá un usuario (sin @, ej.: <i>familia.gomez</i>) y una contraseña. El cliente ingresa en ciprodec.com → "Si sos cliente, ingresá acá". Sus observaciones quedan en la base y te llegan por correo.</div>' +
+    '<div class="grid2"><div class="campo"><label for="acObra">Obra *</label><select id="acObra">' + ITEMS.map(o => '<option value="' + esc(o.id) + '">' + esc(o.titulo) + '</option>').join('') + '</select></div>' +
+    '<div class="campo"><label for="acNombre">Nombre del cliente</label><input id="acNombre" type="text"></div>' +
+    '<div class="campo"><label for="acUsuario">Usuario *</label><input id="acUsuario" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" required></div>' +
+    '<div class="campo"><label for="acClave">Contraseña * (mínimo 6)</label><input id="acClave" type="text" autocomplete="new-password" spellcheck="false" minlength="6" required></div></div>' +
+    '<div><button type="submit" class="btn red">Crear acceso</button></div><div id="acMsg" hidden></div></form>';
+}
+$('hoja').addEventListener('submit', async e => {
+  if (e.target.id !== 'fAcceso') return;
+  e.preventDefault();
+  const f = e.target, b = f.querySelector('button[type=submit]'), m = $('acMsg');
+  const obra = ITEMS.find(o => o.id === $('acObra').value), usuario = $('acUsuario').value.trim(), clave = $('acClave').value, nombre = $('acNombre').value.trim();
+  if (!obra) { toast('Primero cargá la obra con "+ Agregar".', true); return; }
+  if (!usuario || usuario.includes('@')) { toast('Escribí un usuario sin @ (ej.: familia.gomez).', true); return; }
+  b.disabled = true;
+  try {
+    const r = await D.crearAccesoCliente(usuario, clave, nombre);
+    const o = Object.assign({}, obra); delete o.actualizado;
+    o.clientes = Array.from(new Set((o.clientes || []).concat([r.email])));
+    await D.guardar('obrasClientes', o);
+    const u = r.email.split('@')[0];
+    const texto = 'Hola' + (nombre ? ' ' + nombre : '') + ', ya podés ver el modelo 3D de tu obra "' + obra.titulo + '" y dejarnos tus observaciones.\n\nEntrá a https://ciprodec.com → "Si sos cliente, ingresá acá".\nUsuario: ' + u + '\nContraseña: ' + clave + '\n\nGuardá estos datos. CIPRODEC';
+    m.hidden = false; m.className = 'aviso ok';
+    m.innerHTML = (r.yaExistia ? 'El usuario ya existía; quedó asignado a esta obra.' : 'Acceso creado.') + ' Usuario: <b>' + esc(u) + '</b><br><textarea readonly style="width:100%;min-height:120px;margin-top:8px">' + esc(texto) + '</textarea>' +
+      '<a class="btn" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texto) + '">Enviar por WhatsApp ↗</a>';
+    toast('Acceso creado');
+  } catch (er) { toast(D.mensajeError(er), true); }
+  b.disabled = false;
+});
 const itemsDe = t => (t === TAB ? ITEMS : SEC[t]._items) || [];
 
 $('hoja').addEventListener('click', async e => {
@@ -371,7 +405,7 @@ function leerCampos(campos, raiz) {
     let v;
     if (c.t === 'check') v = el.checked;
     else if (c.t === 'lineas') v = lineas(el.value);
-    else if (c.t === 'emails') v = lineas(el.value).map(s => s.toLowerCase());
+    else if (c.t === 'emails') v = lineas(el.value).map(s => D.emailDeUsuario(s));
     else if (c.t === 'parrafos') v = String(el.value).split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
     else if (c.t === 'num') v = el.value === '' ? null : Math.max(0, Math.min(100, Number(el.value)));
     else v = String(el.value).trim();

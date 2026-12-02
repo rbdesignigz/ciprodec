@@ -265,6 +265,7 @@ async function observaciones(V, obra, perfil, staff) {
       const resp = (o.respuestas || []).concat([{ autor: yo, nombre: nombreYo, texto: txt.slice(0, 1000), fecha: new Date().toISOString() }]);
       const upd = Object.assign({}, o, { respuestas: resp }); delete upd.actualizado;
       await D.guardar('observaciones', upd); await cargar();
+      if (!STAFF.includes(perfil.rol)) D.avisarCorreo('Respuesta del cliente – ' + (obra.titulo || obra.id), { Obra: obra.titulo || obra.id, Cliente: nombreYo + ' (' + yo + ')', 'Sobre la observacion': String(o.texto || '').slice(0, 300), Respuesta: txt.slice(0, 1000), Ver: location.origin + '/obra.html?id=' + obra.id });
     } catch (er) { alertar(D.mensajeError(er)); f.querySelector('button').disabled = false; }
   };
   $('filtro').onchange = e => { filtro = e.target.value; pintar(); };
@@ -291,6 +292,7 @@ async function observaciones(V, obra, perfil, staff) {
     const item = { id: D.nuevoId('obs-' + obra.id), obra: obra.id, clientes: obra.clientes || [], autor: yo, nombre: nombreYo, texto: txt.slice(0, 2000), punto: nuevoPunto, camara: V.camara(), fecha: new Date().toISOString(), estado: 'abierta', respuestas: [] };
     try {
       await D.guardar('observaciones', item);
+      if (!STAFF.includes(perfil.rol)) D.avisarCorreo('Nueva observación – ' + (obra.titulo || obra.id), { Obra: obra.titulo || obra.id, Cliente: nombreYo + ' (' + yo + ')', Observacion: txt.slice(0, 2000), Fecha: new Date().toLocaleString('es-PY'), Ver: location.origin + '/obra.html?id=' + obra.id });
       $('obsTexto').value = ''; form.hidden = true; nuevoPunto = null; marcando = false;
       btnNueva.classList.remove('red'); btnNueva.textContent = '＋ Nueva observación'; $('ayuda').hidden = true; $('visor').classList.remove('marcando');
       await cargar(); enfocar(item.id, true);

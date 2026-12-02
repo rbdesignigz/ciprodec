@@ -15,6 +15,8 @@ window.CIPRODEC_CONFIG = {
   },
   superadmin: ["gerenciaciprodec@gmail.com", "pablo.da.ber@gmail.com"],
   whatsapp: "595986573190",
+  /* Correo donde llegan las observaciones de los clientes sobre el modelo 3D (además de quedar en la base). */
+  avisosEmail: "ciprodecpy@gmail.com",
   /* CIPRODEC Radio: direcciones del stream (RadioBOSS emite a server.streamcasthd.com:8856, MP3 128k).
      Se prueban en orden hasta que una suene. Vacío = usa el reproductor oficial de streamcasthd. */
   radioStream: ["https://server.streamcasthd.com:8856/stream", "https://server.streamcasthd.com:8856/;"],

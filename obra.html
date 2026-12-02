@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi obra – Modelo 3D y observaciones | CIPRODEC</title>
+<meta name="description" content="Área de clientes de CIPRODEC: modelo 3D de tu obra y observaciones.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="./img/iso-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap">
+<link rel="stylesheet" href="./src/ciprodec.css">
+<style>
+.o3{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.o3-visor{position:relative;height:min(72vh,720px);min-height:420px;border-radius:14px;overflow:hidden;background:#ece8e1;border:1px solid rgba(0,0,0,.08)}
+.o3-visor canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.o3-visor.marcando canvas{cursor:crosshair}
+.o3-pines{position:absolute;inset:0;pointer-events:none}
+.o3-pin{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;min-width:28px;height:28px;padding:0 6px;border-radius:14px 14px 14px 2px;border:2px solid #fff;background:#c8102e;color:#fff;font:700 13px/24px Montserrat,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.o3-pin.ok{background:#2e7d32}.o3-pin.act{outline:3px solid #1a1a1a}.o3-pin.nuevo{background:#1a1a1a;pointer-events:none}
+.o3-barra{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.btn.sm{padding:6px 12px;font-size:.85rem;min-height:36px}
+.o3-tg{display:inline-flex;align-items:center;gap:6px;margin:0 12px 6px 0;font-size:.9rem;cursor:pointer;min-height:32px}
+.o3-tg input{width:17px;height:17px;accent-color:#c8102e}
+.o3-sw{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.o3-lado{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:14px;padding:16px;max-height:min(72vh,720px);overflow:auto}
+.o3-obs{border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:12px;margin-top:10px;cursor:pointer}
+.o3-obs.act{border-color:#c8102e;box-shadow:0 0 0 2px rgba(200,16,46,.15)}
+.o3-cab{display:flex;gap:10px;align-items:center}.o3-cab>div{flex:1;min-width:0}
+.o3-num{flex:none;width:28px;height:28px;border-radius:50%;background:#c8102e;color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+.o3-num.ok{background:#2e7d32}
+.o3-txt{margin:8px 0 4px;white-space:pre-wrap}
+.o3-resp{background:#f6f4f0;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:.92rem}.o3-resp p{margin:4px 0 0;white-space:pre-wrap}
+.o3-responder{display:flex;gap:6px;margin-top:8px}.o3-responder input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:8px}
+.o3-acc{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#formObs:not([hidden]){display:grid;gap:8px;margin-top:10px}
+#formObs textarea{width:100%;min-height:96px;font:inherit;font-size:16px;padding:10px;border:1px solid rgba(0,0,0,.25);border-radius:10px}
+#asignar:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+#asignar select{font:inherit;padding:6px 10px;border-radius:8px;min-height:36px;max-width:100%}
+@media (max-width:900px){.o3{grid-template-columns:minmax(0,1fr)}.o3-visor{height:62vh;min-height:360px}.o3-lado{max-height:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="CIPRODEC, inicio"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1208 148"><g fill="none" stroke="#1A1A1A" stroke-linecap="round" stroke-width="28"><path d="M59.48 15.78A60 60 0 0 0 59.48 132.22 M88.52 15.78A60 60 0 0 1 124.88 42.20 M124.88 105.80A60 60 0 0 1 88.52 132.22"/></g><path d="M63.48 -11.22V6.78M55.48 -3.22H71.48" fill="none" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round"/><g transform="translate(0 24.00)" fill="none" stroke="#1A1A1A" stroke-width="20" stroke-linejoin="round" stroke-linecap="butt"><path d="M304.0 30.0A20 20 0 0 0 284.0 10.0H218.0A20 20 0 0 0 198.0 30.0V70.0A20 20 0 0 0 218.0 90.0H284.0A20 20 0 0 0 304.0 70.0 M346.0 0V100 M388.0 100V10.0H464.0A20 20 0 0 1 484.0 30.0V36A20 20 0 0 1 464.0 56H388.0 M526.0 100V10.0H606.0A20 20 0 0 1 626.0 30.0V36A20 20 0 0 1 606.0 56H526.0M606.0 56A20 20 0 0 1 626.0 76V100 M688.0 10.0H762.0A20 20 0 0 1 782.0 30.0V70.0A20 20 0 0 1 762.0 90.0H688.0A20 20 0 0 1 668.0 70.0V30.0A20 20 0 0 1 688.0 10.0Z M824.0 10.0H910.0A20 20 0 0 1 930.0 30.0V70.0A20 20 0 0 1 910.0 90.0H824.0Z M1058.0 10.0H972.0V90.0H1058.0M972.0 56H1044.0 M1196.0 30.0A20 20 0 0 0 1176.0 10.0H1110.0A20 20 0 0 0 1090.0 30.0V70.0A20 20 0 0 0 1110.0 90.0H1176.0A20 20 0 0 0 1196.0 70.0"/></g></svg></a>
+    <nav class="links" aria-label="Secciones">
+      <a href="./cliente.html"><span class="es">← Volver a mi cuenta</span><span class="pt">← Voltar à minha conta</span></a>
+    </nav>
+  </div>
+</header>
+<main>
+<section style="padding-top:28px">
+  <div class="wrap">
+    <p style="margin:0 0 10px"><a href="./cliente.html">← <span class="es">Volver a mi cuenta</span><span class="pt">Voltar à minha conta</span></a></p>
+    <div class="eyebrow"><span class="es">Mi obra · Modelo 3D y observaciones</span><span class="pt">Minha obra · Modelo 3D e observações</span></div>
+    <h1 id="titulo" style="font-size:clamp(1.6rem,3.4vw,2.4rem);margin:6px 0 2px">Cargando…</h1>
+    <p class="src" id="sub"></p>
+    <div id="asignar" hidden></div>
+    <div id="aviso" class="aviso info" hidden></div>
+    <div id="zona" hidden>
+      <div class="o3">
+        <div>
+          <div class="o3-visor" id="visor"><div class="o3-pines" id="pines"></div></div>
+          <div class="o3-barra" id="vistas" aria-label="Vistas"></div>
+          <div class="o3-barra" aria-label="Corte por altura"><span class="src" style="align-self:center">Cortar a la altura de:</span><span id="cortes" style="display:contents"></span></div>
+          <div id="capas" aria-label="Capas"></div>
+          <p class="src">Arrastrá para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover. <span id="nota"></span></p>
+        </div>
+        <aside class="o3-lado" aria-label="Observaciones">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h2 style="font-size:1.25rem;margin:0">Observaciones</h2>
+            <select id="filtro" aria-label="Filtrar observaciones" style="font:inherit;padding:4px 8px;border-radius:8px;min-height:34px"><option value="todas">Todas</option><option value="abierta">Abiertas</option><option value="resuelta">Resueltas</option></select>
+          </div>
+          <p class="src" id="obsCuenta"></p>
+          <button type="button" class="btn full" id="btnNueva">＋ Nueva observación</button>
+          <p class="aviso info" id="ayuda" hidden>Tocá en el modelo el lugar que querés comentar.</p>
+          <form id="formObs" hidden>
+            <label for="obsTexto" style="font-weight:600">Tu observación</label>
+            <textarea id="obsTexto" maxlength="2000" placeholder="Por ejemplo: quiero que esta baranda sea de vidrio"></textarea>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn red">Guardar observación</button><button type="button" class="btn" id="btnCancelar">Cancelar</button></div>
+          </form>
+          <div id="obsMsg" class="aviso" hidden></div>
+          <div id="obsLista" aria-live="polite"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap"><span><b>CIPRODEC</b> · Centro Integral de Profesionales de la Construcción · Av. Mcal. Francisco Solano López, Supercarretera PY07, Hernandarias</span><span><a href="https://wa.me/595986573190">+595 986 573 190</a> · ciprodecpy@gmail.com</span></div></footer>
+<script src="./src/config.js"></script>
+<script type="module">
+import { iniciar } from './src/obra3d.js';
+iniciar();
+</script>
+</body>
+</html>

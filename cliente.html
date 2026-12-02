@@ -44,7 +44,7 @@
   <div class="wrap">
     <div class="eyebrow"><span class="es">Mi cuenta · Minha conta</span><span class="pt">Minha conta</span></div>
     <h1><span class="es">Seguí tu obra</span><span class="pt">Acompanhe sua obra</span></h1>
-    <p><span class="es">Clientes: avance, fotos y documentos de tu proyecto. Personal de CIPRODEC: acceso al panel.</span><span class="pt">Clientes: andamento, fotos e documentos do seu projeto. Equipe CIPRODEC: acesso ao painel.</span></p>
+    <p><span class="es">Clientes: avance, fotos, documentos y el modelo 3D de tu proyecto, donde podés dejarnos tus observaciones. Personal de CIPRODEC: acceso al panel.</span><span class="pt">Clientes: andamento, fotos, documentos e o modelo 3D do seu projeto, onde você pode deixar suas observações. Equipe CIPRODEC: acesso ao painel.</span></p>
   </div>
 </section>
 <section style="padding-top:32px">
@@ -145,6 +145,7 @@ async function pintarObras(perfil) {
       '<div class="eyebrow">' + esc([o.estado, o.ubicacion].filter(Boolean).join(' · ')) + '</div><h2 style="font-size:1.6rem">' + esc(o.titulo) + '</h2>' +
       (typeof o.avance === 'number' ? '<div><div style="height:12px;background:var(--soft);border-radius:999px;overflow:hidden"><div style="height:100%;width:' + Math.max(0, Math.min(100, o.avance)) + '%;background:var(--red)"></div></div><div class="src" style="margin-top:6px">Avance general: ' + o.avance + '%</div></div>' : '') +
       (o.descripcion ? '<p style="color:#333">' + esc(o.descripcion) + '</p>' : '') +
+      ((o.modelo3d || perfil.rol !== 'cliente') ? '<div><a class="btn red" href="./obra.html?id=' + encodeURIComponent(o.id) + '"><span class="es">' + (o.modelo3d ? 'Ver modelo 3D y dejar observaciones' : 'Modelo 3D (asignar)') + '</span><span class="pt">Ver modelo 3D e deixar observações</span></a></div>' : '') +
       (docs.length ? '<div><h3 style="margin-bottom:8px">Documentos</h3><ul class="docs">' + docs.map(d => '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.nombre || 'Documento') + ' ↗</a></li>').join('') + '</ul></div>' : '') +
       (hitos.length ? '<div><h3>Avance de obra</h3><div class="timeline">' + hitos.join('') + '</div></div>' : '<p class="src">Todavía no hay avances cargados.</p>') +
       (perfil.rol !== 'cliente' ? '<p class="src">Clientes con acceso: ' + esc((o.clientes || []).join(', ') || '—') + '</p>' : '') +
@@ -166,6 +167,8 @@ D.alCambiarSesion(async s => {
     if (s.motivo !== 'sin-sesion') await D.salir().catch(() => {});
     return;
   }
+  const volver = new URLSearchParams(location.search).get('volver') || '';
+  if (/^\.\/obra\.html\?id=[\w-]{1,80}$/.test(volver)) { location.replace(volver); return; }
   $('vistaLogin').hidden = true; $('vistaCuenta').hidden = false;
   $('quien').textContent = D.ROLES[s.perfil.rol] || s.perfil.rol;
   $('saludo').textContent = 'Hola' + (s.perfil.nombre && s.perfil.nombre !== 'Demo' ? ', ' + s.perfil.nombre : '');

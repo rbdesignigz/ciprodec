@@ -67,6 +67,29 @@ service cloud.firestore {
       allow write: if tieneRol(['admin', 'editor']);
     }
 
+    // Observaciones sobre el modelo 3D de una obra de cliente (obra.html).
+    // Cada observación copia la lista "clientes" de su obra: la leen esos clientes y el personal.
+    // El cliente crea las suyas y responde (solo puede agregar respuestas); el personal además
+    // las marca resueltas o las borra. El cliente puede borrar una suya mientras no tenga respuestas.
+    match /observaciones/{id} {
+      allow read: if tieneRol(['admin', 'editor']) || esCliente(resource.data);
+      allow create: if tieneRol(['admin', 'editor'])
+        || (esCliente(request.resource.data)
+            && request.resource.data.autor == email()
+            && request.resource.data.clientes == get(/databases/$(database)/documents/obrasClientes/$(request.resource.data.obra)).data.clientes
+            && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 2000
+            && request.resource.data.estado == 'abierta'
+            && request.resource.data.respuestas is list && request.resource.data.respuestas.size() == 0);
+      allow update: if tieneRol(['admin', 'editor'])
+        || (esCliente(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respuestas', 'actualizado'])
+            && request.resource.data.respuestas is list
+            && request.resource.data.respuestas.size() == resource.data.respuestas.size() + 1
+            && request.resource.data.respuestas[request.resource.data.respuestas.size() - 1].autor == email());
+      allow delete: if tieneRol(['admin', 'editor'])
+        || (esCliente(resource.data) && resource.data.autor == email() && resource.data.respuestas.size() == 0);
+    }
+
     // Portal de constructores (constructor.html): se entra con un código, sin cuenta.
     // El código es el id del documento de la constructora y solo se puede leer conociéndolo (get, no list).
     // Cada presupuesto tiene un id aleatorio largo que solo figura en su constructora.

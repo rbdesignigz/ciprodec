@@ -1,0 +1,52 @@
+CIPRODEC – ÁREA DE CLIENTES: MODELO 3D Y OBSERVACIONES
+=====================================================
+
+QUÉ AGREGA
+- En "Ingresar" (cliente.html), cada obra de cliente muestra el botón
+  "Ver modelo 3D y dejar observaciones" cuando tiene un modelo asignado.
+- Página nueva obra.html: el cliente recorre el modelo 3D de SU obra (girar, acercar,
+  capas, vistas, corte por altura) y deja observaciones tocando el lugar del modelo.
+  Cada observación queda numerada sobre el modelo. El personal de CIPRODEC responde,
+  la marca "Resuelta" o la borra. El cliente también puede responder.
+- Al guardar una observación, el cliente ve un enlace "Avisar por WhatsApp" a CIPRODEC.
+- Todo queda dentro de la web: el cliente entra con su usuario y contraseña de siempre.
+  No hay que mandarle ningún link aparte.
+
+ARCHIVOS (subir a la raíz del repositorio, respetando las carpetas)
+  cliente.html                 (reemplaza al actual: agrega el botón y la vuelta automática)
+  obra.html                    (nuevo)
+  src/obra3d.js                (nuevo: visor 3D + observaciones)
+  modelos/lista.json           (nuevo: lista de modelos disponibles)
+  modelos/casa-country.json    (nuevo: modelo de la casa del country)
+  firestore.rules              (reemplaza al actual: agrega la colección "observaciones")
+
+PASOS
+1. Subir los archivos al repositorio y esperar 1–2 minutos.
+2. Consola Firebase > Firestore Database > Reglas: borrar todo, pegar el contenido
+   completo del nuevo firestore.rules > Publicar. (Sin este paso las observaciones
+   no se guardan: aparece "No tenés permiso para esta acción".)
+3. En el panel (admin.html > Obras de clientes) crear la obra del cliente, si no existe,
+   y cargar el email del cliente en "clientes". En Usuarios, darlo de alta como Cliente.
+4. Entrar a cliente.html con un email del personal, tocar "Modelo 3D (asignar)" en esa obra,
+   elegir "Casa en country con piscina mirador" y tocar "Asignar".
+5. Listo: el cliente entra a ciprodec.com > Ingresar, toca "Ver modelo 3D y dejar observaciones".
+
+PARA OTRAS OBRAS
+- Copiar el archivo del modelo en modelos/ y agregarlo en modelos/lista.json
+  ({"archivo": "nombre.json", "titulo": "Texto que se ve en la lista"}). Después se asigna
+  desde obra.html igual que en el paso 4.
+- Para actualizar el modelo de una obra basta con reemplazar su archivo en modelos/:
+  las observaciones quedan (están guardadas con su punto en el modelo).
+
+SEGURIDAD (firestore.rules)
+- Cada observación guarda la lista de clientes de su obra: solo esos clientes y el personal la ven.
+- El cliente solo crea observaciones a su nombre, solo agrega respuestas y solo borra las suyas
+  mientras no tengan respuesta. Marcar resuelta y borrar cualquiera: solo el personal.
+
+BARRA DE ACCESO (nuevo)
+- Arriba de todas las páginas aparece una barra con dos botones a la derecha:
+  "Si sos cliente, ingresá acá" (lleva a cliente.html) y "Si sos constructor, ingresá acá"
+  (lleva a constructor.html). En el celular se ven como "Clientes: ingresar" y "Constructores: ingresar".
+- Los enlaces "Constructores" e "Ingresar" del menú se ocultan solos (quedan en la barra).
+- Archivos: src/accesos.js (nuevo) y src/config.js (reemplaza al actual: es el mismo,
+  con 5 líneas al final que cargan la barra). No hace falta tocar ninguna otra página.

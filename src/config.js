@@ -23,3 +23,9 @@ window.CIPRODEC_CONFIG = {
      (https://www.youtube.com/playlist?list=...) o de un video. Vacío = no se muestra el recuadro. */
   youtubeLista: "https://www.youtube.com/playlist?list=PLOlgfcX6S8ks"
 };
+/* Barra de acceso "Si sos cliente / Si sos constructor, ingresá acá" en todas las páginas (src/accesos.js). */
+(function () {
+  var cs = document.currentScript; if (!cs || !cs.src) return;
+  var s = document.createElement('script'); s.src = cs.src.replace(/config\.js(\?.*)?$/, 'accesos.js'); s.defer = true;
+  document.head.appendChild(s);
+})();

@@ -2,6 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estructura Lote 10A · Visor de obra</title>
+<link rel="manifest" href="./estructura-hernandarias.webmanifest"><meta name="theme-color" content="#1240e0"><link rel="apple-touch-icon" href="./estructura-icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -69,6 +70,15 @@ h3 small{font:400 12px Inter;color:var(--mute)}
 .pos header span{color:var(--mute);font-size:13px}
 .pos .sh{padding:4px 8px}
 .pos .sh svg{display:block;width:100%;height:auto}
+.where{font-size:15px;margin:0 0 10px}
+.chips{display:grid;gap:8px;margin:10px 0 0}
+.chips>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips span{font-size:13px;color:var(--mute);flex:0 0 100%}
+.chips button{height:36px;min-width:52px;padding:0 10px;border-radius:18px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.chips button:hover{border-color:var(--acc);color:var(--acc)}
+.chips i{font-style:normal;color:var(--mute);font-size:14px}
+.inst{margin-top:14px;padding:12px;border:1px dashed var(--acc);border-radius:10px;font-size:14px}
+.inst button{margin-top:8px;height:44px;padding:0 14px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 .notes{margin:0;padding-left:18px}.notes li{margin:5px 0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 .acts button{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500}
@@ -118,6 +128,8 @@ const TYPES={col:['Columnas','--col','Columna'],beam:['Vigas','--beam','Viga'],s
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const LEVELS=[['Fundaciones',-3.2],['Subsuelo y piscina −3,06',-3.0],['Deck −1,50',-1.4],['Planta baja ±0,00',0.05],['Planta alta +3,75',3.8],['Piso del tanque +4,75',4.8],['Techos +5,75',5.8],['Cubierta PA +8,50',8.55],['Azotea +9,60',9.7]];
 const CUTS=[-3.06,-1.5,0,3.75,4.75,5.75,8.5,9.6];
+const APP=/ciprodec\.com$/.test(location.hostname);let instEv=null;addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();instEv=ev;if(!sel)panel()});
+if(APP&&'serviceWorker' in navigator)navigator.serviceWorker.register('./estructura-sw.js').catch(()=>{});
 let D,els=[],byId={},meshes=[],sel=null,isolate=false,mode='hasta',lvIdx=LEVELS.length-1,typeOn={col:1,beam:1,slab:1,base:1,wall:1,stair:1};
 
 /* ---------- escena ---------- */
@@ -271,6 +283,41 @@ function bend(segs,db){if(segs&&segs.tie){const[L,k]=segs.tie,W=380,x0=110,x1=27
   o+=hor?T(mx_,my_+(my_>=cyc?20:-9),cm(L)+' cm','mid b'):`<text x="${mx_+(mx_>W/2?10:-10)}" y="${my_+4}" font-size="13" font-weight="600" text-anchor="${mx_>W/2?'start':'end'}">${cm(L)} cm</text>`});
  return svg(W,Math.max(H,46),o)}
 
+
+/* ---------- dónde va ---------- */
+const LV=z=>({'-3.56':'casa de bombas −3,56','-3.1':'fondo de piscina −3,10','-3.06':'subsuelo −3,06','-1.95':'prainha −1,95','-1.5':'deck −1,50','0':'planta baja ±0,00','3.75':'planta alta +3,75','4.75':'piso del tanque +4,75','5.75':'techos +5,75','8.5':'cubierta PA +8,50','9.6':'azotea +9,60'})[String(Math.round(z*100)/100)]||nf(z);
+function planZ(e){if(e.t==='col'){const c=CUTS.filter(z=>z>=e.z0-.02&&z<=e.z1+.02);return c.includes(0)?0:c.length?c[c.length-1]:null}return e.t==='beam'||e.t==='slab'?e.z:e.t==='wall'?e.z1:e.t==='stair'?e.z0+e.dz:null}
+function center(e){if(e.t==='col'||e.t==='base')return[e.x,e.y];if(e.t==='beam')return[(e.p0[0]+e.p1[0])/2,(e.p0[1]+e.p1[1])/2];const b=e.box;return[(b[0]+b[1])/2,(b[2]+b[3])/2]}
+function whereTxt(e){const[cx,cy]=center(e);
+ if(e.t==='col')return`Columna en el cruce de los ejes x ${nf(e.x)} y ${nf(e.y)}. Va desde ${LV(e.z0)} hasta ${LV(e.z1)}${e.tipo==='tabique'?'; es un tabique: queda dentro de la pared, con el lado largo '+(e.ori==='x'?'este–oeste':'norte–sur'):''}.`;
+ if(e.t==='beam'){const v=Math.abs(e.p0[0]-e.p1[0])<.05,h=Math.abs(e.p0[1]-e.p1[1])<.05;return`Viga de ${LV(e.z)}${v?`, sobre el eje x ${nf(e.p0[0])}, de y ${nf(Math.min(e.p0[1],e.p1[1]))} a y ${nf(Math.max(e.p0[1],e.p1[1]))}`:h?`, sobre el eje y ${nf(e.p0[1])}, de x ${nf(Math.min(e.p0[0],e.p1[0]))} a x ${nf(Math.max(e.p0[0],e.p1[0]))}`:', en diagonal'}.`}
+ if(e.t==='slab'){const b=e.box;return`${e.cant?'Voladizo':'Losa'} de ${LV(e.z)}, entre los ejes x ${nf(b[0])} a ${nf(b[1])} e y ${nf(b[2])} a ${nf(b[3])}.`}
+ if(e.t==='base')return`Base bajo la columna ${e.col}, en el cruce de los ejes x ${nf(e.x)} y ${nf(e.y)}. Cara superior a ${nf(e.top)}.`;
+ if(e.t==='wall')return`Muro de ${LV(e.z0)} a ${LV(e.z1)}, entre x ${nf(e.box[0])} a ${nf(e.box[1])} e y ${nf(e.box[2])} a ${nf(e.box[3])}.`;
+ return`Escalera de ${LV(e.z0)} a ${LV(e.z0+e.dz)}, entre x ${nf(e.box[0])} a ${nf(e.box[1])} e y ${nf(e.box[2])} a ${nf(e.box[3])}.`}
+function locPlan(e){const Z=planZ(e),near=(a,b)=>Math.abs(a-b)<.03;const conIds=new Set((e.con||[]).flatMap(c=>c[1]));
+ let items=Z===null?els.filter(x=>x.t==='base'||(x.t==='col'&&x.base)):els.filter(x=>(x.t==='beam'||x.t==='slab')&&near(x.z,Z)||x.t==='col'&&x.z0-.02<=Z&&Z<=x.z1+.02||x.t==='wall'&&x.z0-.05<=Z&&Z<=x.z1+.05);
+ if(!items.includes(e))items.push(e);
+ const bb=[1e9,-1e9,1e9,-1e9];const ext=x=>{if(x.t==='beam'){[x.p0,x.p1].forEach(p=>{bb[0]=Math.min(bb[0],p[0]);bb[1]=Math.max(bb[1],p[0]);bb[2]=Math.min(bb[2],p[1]);bb[3]=Math.max(bb[3],p[1])})}else if(x.box){bb[0]=Math.min(bb[0],x.box[0]);bb[1]=Math.max(bb[1],x.box[1]);bb[2]=Math.min(bb[2],x.box[2]);bb[3]=Math.max(bb[3],x.box[3])}else{const w=(x.Bx||x.dx)/2,h=(x.By||x.dy)/2;bb[0]=Math.min(bb[0],x.x-w);bb[1]=Math.max(bb[1],x.x+w);bb[2]=Math.min(bb[2],x.y-h);bb[3]=Math.max(bb[3],x.y+h)}};items.forEach(ext);
+ const W=380,pad=34,s=Math.min((W-2*pad)/(bb[1]-bb[0]),(300)/(bb[3]-bb[2])),H=(bb[3]-bb[2])*s+2*pad,X=x=>pad+(x-bb[0])*s,Y=y=>pad+(bb[3]-y)*s;
+ const HL='#ffc400',CN='var(--acc)';let o='';
+ const rect=(x0,x1,y0,y1,f,st,sw,op=1)=>`<rect x="${X(x0)}" y="${Y(y1)}" width="${Math.max((x1-x0)*s,2)}" height="${Math.max((y1-y0)*s,2)}" fill="${f}" stroke="${st}" stroke-width="${sw}" opacity="${op}"/>`;
+ const draw=(x,hl,cn)=>{const f=hl?HL:cn?'color-mix(in srgb,var(--acc) 30%,transparent)':null;
+  if(x.t==='slab')return rect(...x.box,f||'light-dark(#e9edf2,#1d2533)','none',0);
+  if(x.t==='wall')return rect(...x.box,f||'var(--wall)','none',0,hl||cn?1:.6);
+  if(x.t==='beam')return`<line x1="${X(x.p0[0])}" y1="${Y(x.p0[1])}" x2="${X(x.p1[0])}" y2="${Y(x.p1[1])}" stroke="${hl?HL:cn?CN:'light-dark(#8b96a8,#5b6880)'}" stroke-width="${hl?6:cn?4:2}" stroke-linecap="round"/>`;
+  if(x.t==='base')return rect(x.x-x.Bx/2,x.x+x.Bx/2,x.y-x.By/2,x.y+x.By/2,f||'none',hl?'#000':'var(--base)',hl?2:1);
+  if(x.t==='stair')return rect(...x.box,f||'none','var(--stair)',1.5);
+  if(x.t==='col'){const w=Math.max(x.dx*s,4),h=Math.max(x.dy*s,4);return`<rect x="${X(x.x)-w/2}" y="${Y(x.y)-h/2}" width="${w}" height="${h}" fill="${hl?HL:cn?CN:'var(--col)'}" stroke="${hl?'#000':'none'}" stroke-width="1.5"/>`}return''};
+ const ord={slab:0,wall:1,stair:2,base:2,beam:3,col:4};items.sort((a,b)=>ord[a.t]-ord[b.t]);
+ items.forEach(x=>{if(x!==e)o+=draw(x,false,conIds.has(x.id))});o+=draw(e,true,false);
+ const[cx,cy]=center(e);o+=`<line x1="${X(cx)}" y1="12" x2="${X(cx)}" y2="${H-14}" stroke="${MU}" stroke-dasharray="4 4"/><line x1="12" y1="${Y(cy)}" x2="${W-12}" y2="${Y(cy)}" stroke="${MU}" stroke-dasharray="4 4"/>`;
+ o+=`<text x="${Math.min(Math.max(X(cx),40),W-40)}" y="12" font-size="12" text-anchor="middle" font-weight="600">x ${nf(cx)}</text><text x="4" y="${Y(cy)-5}" font-size="12" font-weight="600">y ${nf(cy)}</text>`;
+ const ex=Math.min(Math.max(X(cx)+14,10),W-60),ey=Math.min(Math.max(Y(cy)-14,30),H-10);o+=`<text x="${ex}" y="${ey}" font-size="13" font-weight="700" style="paint-order:stroke;stroke:var(--panel);stroke-width:4px">${esc(e.id)}</text>`;
+ o+=`<text x="${W-10}" y="${H-8}" font-size="12" text-anchor="end" style="fill:var(--mute)">N ↑ · ${Z===null?'fundaciones':esc(LV(Z))}</text>`;
+ return svg(W,H,o)}
+function conHtml(e){if(!e.con||!e.con.length)return'';return`<div class="chips">${e.con.map(([k,ids])=>`<div><span>${esc(k)}</span>${ids.map(i=>byId[i]?`<button data-go="${esc(i)}">${esc(i)}</button>`:`<i>${esc(i)}</i>`).join('')}</div>`).join('')}</div>`}
+
 /* ---------- ficha ---------- */
 const NOTES={
  col:e=>[`Se hormigona por tramos, uno por nivel: en cada piso las barras siguen 1,00 m por encima de la losa para empalmar con el tramo siguiente.`,e.nace?`Nace sobre la viga de transferencia V271: las barras arrancan ancladas dentro de la viga (no tiene base propia).`:`El primer tramo arranca del fondo de la base ${e.base||''} con pata de 30 cm; las 4 barras de esquina abren la pata en diagonal hacia las esquinas de la base.`,`El último tramo termina con gancho dentro de la viga superior.`,`Estribos cerrados cada 12,5 cm; a 10 cm en los 50 cm junto a cada viga.`,e.L>=.45?'Las ramas intermedias (ganchos) abrazan las barras de las caras largas cada ~30 cm.':''],
@@ -297,20 +344,20 @@ function positions(e){if(!e.pos.length)return'';let o=`<h3>Doblado de hierros <s
    p.tramos.forEach(t=>{o+=`<div class="sh"><div style="font-size:13px;color:var(--mute);padding:4px 4px 0">${esc(t.nom)} · ${p.n} barras de ${nf(t.L)} m</div>${bend(t.segs,p.db)}</div>`});o+=`</div>`;continue}
   o+=`<div class="pos"><header><b>${esc(p.pos)}</b><span>${esc(p.ubic)}</span><span class="q">${p.n} × Ø${p.db} · ${nf(p.L)} m</span></header><div class="sh">${bend(p.segs,p.db)}</div></div>`}
  return o}
-function panel(){const fx=$('fx');if(!sel){fx.innerHTML=intro();return}const e=sel,ty=TYPES[e.t];
+function panel(){const fx=$('fx');if(!sel){fx.innerHTML=intro();const bi=$('bInst');if(bi)bi.onclick=async()=>{instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;panel()};return}const e=sel,ty=TYPES[e.t];
  const nt=NOTES[e.t](e).filter(Boolean);
  fx.innerHTML=`<div class="hd"><div><span class="tag" style="background:var(${ty[1]})">${ty[2]}${e.tipo==='tabique'?' · tabique':''}</span><h2 style="margin-top:8px">${esc(e.id)}</h2></div></div>
  <div class="lvl">${esc(e.lev||'')}${e.uso?' · '+esc(e.uso):''}${e.desc?' · '+esc(e.desc):''}</div>
  <div class="acts"><button class="pri" id="bIso">${isolate?'Mostrar todo':'Ver solo este'}</button><button id="bFly">Acercar</button><button id="bX">Cerrar</button></div>
- ${facts(e)}${drawings(e)}<h3>Cómo se arma</h3><ul class="notes">${nt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${positions(e)}
+ <h3>Dónde va <small>amarillo: este elemento · azul: con qué se conecta</small></h3><p class="where">${esc(whereTxt(e))}</p><div class="draw">${locPlan(e)}</div>${conHtml(e)}${facts(e)}${drawings(e)}<h3>Cómo se arma</h3><ul class="notes">${nt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${positions(e)}
  <div class="foot">Medidas en metros salvo indicación. Cotas referidas a PB ±0,00 = 172,06. Ante cualquier diferencia prevalece la carpeta de estructura A3.</div>`;
- fx.scrollTop=0;$('bIso').onclick=()=>{isolate=!isolate;apply();panel()};$('bFly').onclick=()=>fitTo(e.m);$('bX').onclick=()=>select(null)}
+ fx.scrollTop=0;$('bIso').onclick=()=>{isolate=!isolate;apply();panel()};$('bFly').onclick=()=>fitTo(e.m);$('bX').onclick=()=>select(null);fx.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const t=byId[b.dataset.go];if(t){lvIdx=LEVELS.length-1;$('lv').value=lvIdx;setMode('hasta');select(t)}})}
 function intro(){const n=t=>els.filter(e=>e.t===t).length;return`<div class="empty"><h2>Tocá una pieza para ver cómo se arma</h2>
  <p>Cada columna, viga, losa, base, muro y escalera abre su ficha con el corte, la vista y el doblado de cada hierro con sus medidas.</p>
  <ol><li>Elegí el nivel arriba (<b>Hasta</b> muestra todo lo construido hasta ese nivel, <b>Solo</b> muestra ese piso).</li><li>Tocá el elemento o buscalo por su nombre.</li><li>Con <b>Ver solo este</b> se apaga el resto.</li></ol>
  <div class="kpi"><div><b>${n('col')}</b><span>columnas de 20 cm</span></div><div><b>${n('beam')}</b><span>vigas</span></div><div><b>${n('slab')}</b><span>losas y voladizos</span></div><div><b>${n('base')}</b><span>bases sobre roca</span></div>
  <div><b>${nf(D.tot.vol,1)} m³</b><span>hormigón</span></div><div><b>${nf(D.tot.kg/1000,1)} t</b><span>acero en barras</span></div></div>
- <div class="foot">Vivienda Lote 10A · Paraná Country Club · Hernandarias. Proyecto estructural Versión B, dic. 2026 · CIPRODEC.</div></div>`}
+ ${APP?`<div class="inst"><b>Usalo como aplicación en el celular.</b> Funciona sin señal en la obra una vez abierto.<br>${instEv?'':'En Android: menú ⋮ → <i>Instalar app</i>. En iPhone: botón Compartir → <i>Agregar a inicio</i>.'}${instEv?'<br><button id="bInst">Instalar en este teléfono</button>':''}</div>`:''}<div class="foot">Vivienda Lote 10A · Paraná Country Club · Hernandarias. Proyecto estructural Versión B, dic. 2026 · CIPRODEC.</div></div>`}
 
 /* ---------- UI ---------- */
 LEVELS.forEach(([n],i)=>$('lv').insertAdjacentHTML('beforeend',`<option value="${i}">${esc(n)}</option>`));$('lv').value=lvIdx;
@@ -329,7 +376,7 @@ $('grab').onclick=()=>{const s=$('side');if(s.classList.contains('min')){s.class
 new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});bg();
 
 function loop(){requestAnimationFrame(loop);ctl.update();R.render(S,cam)}
-async function load(){const res=await fetch('./estructura-hernandarias-datos.json?v=20261202');const tot=+res.headers.get('Content-Length')||0;const rd=res.body.getReader();let got=0,ch=[];
+async function load(){const res=await fetch('./estructura-hernandarias-datos.json?v=20261202b');const tot=+res.headers.get('Content-Length')||0;const rd=res.body.getReader();let got=0,ch=[];
  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('load').textContent=`Cargando la estructura… ${Math.round(got/1024)} KB`+(tot?` de ${Math.round(tot/1024)}`:'')}
  const buf=new Uint8Array(got);let o=0;for(const c of ch){buf.set(c,o);o+=c.length}D=JSON.parse(new TextDecoder().decode(buf));els=D.els;els.forEach(e=>{byId[e.id]=e});
  resize();build();apply();fitTo(meshes,ISO.clone());panel();$('load').remove();loop();

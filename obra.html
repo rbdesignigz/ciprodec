@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="./src/ciprodec.css">
 <style>
 .o3{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
-.o3-visor{position:relative;height:min(72vh,720px);min-height:420px;border-radius:14px;overflow:hidden;background:#ece8e1;border:1px solid rgba(0,0,0,.08)}
+.o3-visor{position:relative;height:min(72vh,720px);min-height:420px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#b9d4ea 0%,#dde9f1 45%,#efece6 75%,#e6e1d7 100%);border:1px solid rgba(0,0,0,.08)}
 .o3-visor canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .o3-visor.marcando canvas{cursor:crosshair}
 .o3-pines{position:absolute;inset:0;pointer-events:none}
@@ -22,6 +22,7 @@
 .btn.sm{padding:6px 12px;font-size:.85rem;min-height:36px}
 .o3-tg{display:inline-flex;align-items:center;gap:6px;margin:0 12px 6px 0;font-size:.9rem;cursor:pointer;min-height:32px}
 .o3-tg input{width:17px;height:17px;accent-color:#c8102e}
+.o3-capas-t{font-weight:700;margin:6px 0 4px}.o3-est{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:6px;background:#e8e8e8;color:#555}.o3-est.ok{background:#e3f1e4;color:#2e7d32}.o3-est.prop{background:#fff1d6;color:#9a5b00}.o3-est.adef{background:#fde4e4;color:#b3261e}
 .o3-sw{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
 .o3-lado{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:14px;padding:16px;max-height:min(72vh,720px);overflow:auto}
 .o3-obs{border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:12px;margin-top:10px;cursor:pointer}

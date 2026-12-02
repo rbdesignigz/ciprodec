@@ -11,7 +11,7 @@ function crearVisor(caja, M) {
   const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: false });
   if (!gl) throw new Error('Este navegador no tiene WebGL activado.');
   const vs = 'attribute vec3 p;attribute vec3 n;uniform mat4 M;varying vec3 vn;varying float vz;void main(){vn=n;vz=p.z;gl_Position=M*vec4(p,1.0);}';
-  const fs = 'precision mediump float;uniform vec3 c;uniform float cut;uniform float a;varying vec3 vn;varying float vz;void main(){if(vz>cut)discard;vec3 L=normalize(vec3(-0.35,-0.55,0.76));float d=abs(dot(normalize(vn),L));gl_FragColor=vec4(c*(0.52+0.48*d),a);}';
+  const fs = 'precision mediump float;uniform vec3 c;uniform float cut;uniform float a;varying vec3 vn;varying float vz;void main(){if(vz>cut)discard;vec3 N=normalize(vn);vec3 L=normalize(vec3(-0.45,-0.6,0.66));float d=max(dot(N,L),0.0)+0.35*max(dot(N,-L),0.0);float sky=0.5+0.5*N.z;vec3 col=c*(0.42+0.13*sky+0.5*d);col=mix(col,col*vec3(0.92,0.96,1.05),0.35*(1.0-d));gl_FragColor=vec4(col,a);}';
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
   const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n');
@@ -57,18 +57,18 @@ function crearVisor(caja, M) {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + j] * V[i * 4 + k]; o[i * 4 + j] = s; }
     return o;
   }
-  const fondo = () => { const c = (getComputedStyle(caja).backgroundColor.match(/\d+/g) || [240, 238, 233]).map(Number); return c.map(v => v / 255); };
   let raf = 0;
   function dibujar() {
     if (raf) return;
     raf = requestAnimationFrame(() => {
-      raf = 0; const b = fondo();
-      gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(b[0], b[1], b[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+      raf = 0;
+      gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
       cuadro = matriz(); gl.uniformMatrix4fv(uM, false, cuadro); gl.uniform1f(uCut, corte);
-      const orden = Object.keys(mallas).sort((a, b) => (a === 'losas') - (b === 'losas'));
+      const ALFA = M.alfa || { losas: 0.55 };
+      const orden = Object.keys(mallas).sort((a, b) => (a in ALFA) - (b in ALFA));
       for (const k of orden) {
         const m = mallas[k]; if (!m.vis) continue;
-        if (k === 'losas') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(uA, 0.55); }
+        if (k in ALFA) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(uA, ALFA[k]); }
         else { gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(uA, 1); }
         gl.uniform3fv(uC, m.col);
         gl.bindBuffer(gl.ARRAY_BUFFER, m.bp); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
@@ -186,7 +186,9 @@ async function panelModelo(obra) {
 }
 
 function armarControles(V, M) {
-  $('capas').innerHTML = (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + '</label>').join('');
+  const EST = { 'definido': 'ok', 'propuesta': 'prop', 'a definir': 'adef' };
+  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
+  (M.capas || []).forEach(c => { if (c.on === false) V.capas(c.keys, false); });
   $('capas').onchange = e => { const i = e.target.closest('input[data-k]'); if (i) V.capas(i.dataset.k.split(','), i.checked); };
   const vistas = M.vistas || {};
   $('vistas').innerHTML = Object.entries(vistas).map(([k, v]) => '<button type="button" class="btn sm" data-v="' + esc(k) + '">' + esc(v.nombre || k) + '</button>').join('');

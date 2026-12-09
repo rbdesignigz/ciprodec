@@ -252,9 +252,13 @@ async function panelModelo(obra) {
 
 function armarControles(V, M) {
   const EST = { 'definido': 'ok', 'propuesta': 'prop', 'a definir': 'adef', 'referencia': 'ref' };
-  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
+  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (/^techo/.test(c.id) ? ' data-g="techo"' : '') + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
   (M.capas || []).forEach(c => { if (c.on === false) V.capas(c.keys, false); });
-  $('capas').onchange = e => { const i = e.target.closest('input[data-k]'); if (i) V.capas(i.dataset.k.split(','), i.checked); };
+  $('capas').onchange = e => {
+    const i = e.target.closest('input[data-k]'); if (!i) return;
+    if (i.dataset.g && i.checked) $('capas').querySelectorAll('input[data-g="' + i.dataset.g + '"]').forEach(o => { if (o !== i && o.checked) { o.checked = false; V.capas(o.dataset.k.split(','), false); } });
+    V.capas(i.dataset.k.split(','), i.checked);
+  };
   const vistas = M.vistas || {};
   $('vistas').innerHTML = Object.entries(vistas).map(([k, v]) => '<button type="button" class="btn sm" data-v="' + esc(k) + '">' + esc(v.nombre || k) + '</button>').join('');
   $('vistas').onclick = e => { const b = e.target.closest('[data-v]'); if (b) V.vista(vistas[b.dataset.v]); };

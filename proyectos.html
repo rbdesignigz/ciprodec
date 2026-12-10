@@ -60,7 +60,8 @@
       .galeria{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
       .galeria figure{margin:0;position:relative;border:2px solid #1A1A1A;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#eef1f3}
       .galeria figure:first-child,.galeria figure:last-child:nth-child(even){grid-column:1/-1}
-      .galeria img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:1230/771}
+      .galeria img{display:block;width:100%;height:auto;object-fit:cover;aspect-ratio:3/2}
+      .galeria figure{align-self:start}
       .galeria figcaption{position:absolute;left:10px;bottom:10px;background:rgba(26,26,26,.78);color:#fff;font-weight:600;font-size:.85rem;padding:5px 12px;border-radius:20px}
       .lb{position:fixed;inset:0;background:rgba(10,10,10,.92);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
       .lb.on{display:flex}.lb img{max-width:100%;max-height:86vh;border-radius:8px}
@@ -78,7 +79,9 @@
         <figure data-i="0"><img src="./img/obras/medianeras-frente.jpg" alt="Render Fachada frente – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Fachada frente</span><span class="pt">Fachada frente</span></figcaption></figure>
         <figure data-i="1"><img src="./img/obras/medianeras-contrafrente.jpg" alt="Render Contrafrente y piscina – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Contrafrente y piscina</span><span class="pt">Fundos e piscina</span></figcaption></figure>
         <figure data-i="2"><img src="./img/obras/medianeras-lateral-izquierdo.jpg" alt="Render Lateral izquierdo – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Lateral izquierdo</span><span class="pt">Lateral esquerda</span></figcaption></figure>
-        <figure data-i="3"><img src="./img/obras/medianeras-aerea-techo.jpg" alt="Render Vista aérea · techo a 4 aguas – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Vista aérea · techo a 4 aguas</span><span class="pt">Vista aérea · telhado de 4 águas</span></figcaption></figure>
+        <figure data-i="3"><img src="./img/obras/medianeras-noche-frente.jpg" alt="Render nocturno fachada frente – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Frente de noche</span><span class="pt">Fachada à noite</span></figcaption></figure>
+        <figure data-i="4"><img src="./img/obras/medianeras-noche-contrafrente.jpg" alt="Render nocturno contrafrente y piscina – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Contrafrente de noche</span><span class="pt">Fundos à noite</span></figcaption></figure>
+        <figure data-i="5"><img src="./img/obras/medianeras-aerea-techo.jpg" alt="Render Vista aérea · techo a 4 aguas – Proyecto Entre Medianeras, Hernandarias" loading="lazy"><figcaption><span class="es">Vista aérea · techo a 4 aguas</span><span class="pt">Vista aérea · telhado de 4 águas</span></figcaption></figure>
       </div>
       <p style="margin-top:10px;font-size:.9rem;color:var(--muted,#666)"><span class="es">Imágenes de referencia generadas a partir del modelo 3D del proyecto. Tocá una imagen para verla en grande.</span><span class="pt">Imagens de referência geradas a partir do modelo 3D do projeto. Toque numa imagem para vê-la em tamanho grande.</span></p>
       <div class="acc">

@@ -253,7 +253,7 @@ async function panelModelo(obra) {
 
 function armarControles(V, M) {
   const EST = { 'definido': 'ok', 'propuesta': 'prop', 'a definir': 'adef', 'referencia': 'ref' };
-  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (/^techo/.test(c.id) ? ' data-g="techo"' : '') + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
+  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (/^(techo|acceso)/.test(c.id) ? ' data-g="' + c.id.match(/^(techo|acceso)/)[1] + '"' : '') + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
   (M.capas || []).forEach(c => { if (c.on === false) V.capas(c.keys, false); });
   $('capas').onchange = e => {
     const i = e.target.closest('input[data-k]'); if (!i) return;

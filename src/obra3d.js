@@ -31,7 +31,7 @@ function crearVisor(caja, M) {
     'else if(tipo>7.5&&tipo<8.5){vec2 f=fract(vw.xy/vec2(0.8,0.6));float j=step(0.97,max(f.x,f.y));col=c*(0.92+0.1*ns(vw.xy*6.0))*(1.0-0.25*j);}', // piso
     'else if(tipo>8.5&&tipo<9.5){col=c*(0.85+0.25*ns(vw.xy*4.0+vw.z*4.0));}',                                // tierra
     'else if(tipo>9.5&&tipo<10.5){col=c*(0.96+0.05*ns(vec2(vw.x+vw.y,vw.z)*6.0));}',                          // revoque
-    'else if(tipo>10.5){float fz=fract(vw.z/0.1);float hil=floor(vw.z/0.1);float fx=fract((vw.x+vw.y)/0.3+0.5*hil);col=c*(0.82+0.22*ns(vec2(hil,floor((vw.x+vw.y)/0.3+0.5*hil))*1.7))*(1.0-0.32*smoothstep(0.78,1.0,fz))*(1.0-0.18*step(0.94,fx));}', // teja
+    'else if(tipo>10.5&&tipo<11.5){float fz=fract(vw.z/0.1);float hil=floor(vw.z/0.1);float fx=fract((vw.x+vw.y)/0.3+0.5*hil);col=c*(0.82+0.22*ns(vec2(hil,floor((vw.x+vw.y)/0.3+0.5*hil))*1.7))*(1.0-0.32*smoothstep(0.78,1.0,fz))*(1.0-0.18*step(0.94,fx));}','else if(tipo>11.5){float u=vw.x+vw.y;float rz=vw.z/0.085;float r=floor(rz);float pz=fract(rz);float o=h(vec2(r,3.1))*2.0;float uu=u/0.38+o;float k=floor(uu);float pu=fract(uu);float v=h(vec2(k,r));vec3 tone=mix(vec3(0.40,0.35,0.30),vec3(0.66,0.61,0.54),v);tone=mix(tone,vec3(0.33,0.32,0.31),step(0.8,h(vec2(r,k*1.3))));float j=(1.0-smoothstep(0.0,0.09,pz))+(1.0-smoothstep(0.0,0.03,pu))+(1.0-smoothstep(0.0,0.03,1.0-pu));col=tone*(0.82+0.32*ns(vec2(u*9.0,vw.z*22.0)))*(1.0-0.5*min(j,1.0));}', // teja
     'float d=max(dot(N,L),0.0);float sh=d>0.0?sombra():1.0;float sky=0.5+0.5*N.z;',
     'vec3 amb=col*(0.36+0.16*sky)*vec3(0.95,0.98,1.06);vec3 dif=col*0.62*d*sh*vec3(1.05,1.0,0.93);',
     'vec3 R=reflect(-L,N);float s=pow(max(dot(R,V),0.0),40.0)*sp*sh;float fr=sp*pow(1.0-max(dot(N,V),0.0),3.0);',
@@ -46,7 +46,7 @@ function crearVisor(caja, M) {
   const U = n => gl.getUniformLocation(pr, n);
   const uM = U('M'), uC = U('c'), uCut = U('cut'), uA = U('a'), uT = U('tipo'), uEye = U('eye'), uL = U('L'), uLS = U('LS'), uSm = U('sm'), uUS = U('usaSombra');
   const uLS2 = gl.getUniformLocation(prS, 'LS'), uCut2 = gl.getUniformLocation(prS, 'cut');
-  const TIPOS = { pasto: 1, follaje: 2, agua: 3, vidrio: 4, piedra: 5, madera: 6, asfalto: 7, piso: 8, tierra: 9, revoque: 10, teja: 11 };
+  const TIPOS = { pasto: 1, follaje: 2, agua: 3, vidrio: 4, piedra: 5, madera: 6, asfalto: 7, piso: 8, tierra: 9, revoque: 10, teja: 11, laja: 12 };
   const MAT = M.material || {}, SIN_SOMBRA = new Set(M.sinSombra || []), FUERA = new Set(['rio', 'entorno_pasto', 'arbol_tronco', 'arbol_copa']);
   const LUZ = (() => { const v = [-0.42, -0.55, 0.72], l = Math.hypot(...v); return v.map(x => x / l); })();
   /* mapa de sombras (profundidad empaquetada en RGBA) */

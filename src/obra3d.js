@@ -24,7 +24,7 @@ function crearVisor(caja, M) {
     'if(tipo>0.5&&tipo<1.5){float g=ns(vw.xy*3.0)*0.6+ns(vw.xy*0.6)*0.4;col=c*(0.78+0.4*g);}',            // pasto
     'else if(tipo>1.5&&tipo<2.5){float g=ns(vw.xy*1.3+vw.z);col=c*(0.7+0.55*g);}',                         // follaje
     'else if(tipo>2.5&&tipo<3.5){float w=ns(vw.xy*1.5+vec2(0.0,vw.x*0.2))*0.5+ns(vw.xy*5.0)*0.5;col=mix(c,vec3(0.75,0.88,0.95),0.25*w);sp=0.9;}', // agua
-    'else if(tipo>3.5&&tipo<4.5){sp=1.0;}',                                                                   // vidrio
+    'else if(tipo>3.5&&tipo<4.5){sp=0.4;col=c*0.9;}',                                                                   // vidrio
     'else if(tipo>4.5&&tipo<5.5){vec2 q=vec2(vw.x+vw.y,vw.z)*4.0;float g=ns(q)*0.7+ns(q*3.1)*0.3;col=c*(0.62+0.7*g);}', // piedra
     'else if(tipo>5.5&&tipo<6.5){float g=ns(vec2(vw.x*0.8+vw.y*0.8,vw.z*30.0+vw.x*12.0));col=c*(0.8+0.35*g);}',        // madera
     'else if(tipo>6.5&&tipo<7.5){col=c*(0.9+0.15*ns(vw.xy*8.0));}',                                          // asfalto

@@ -253,7 +253,7 @@ async function panelModelo(obra) {
 
 function armarControles(V, M) {
   const EST = { 'definido': 'ok', 'propuesta': 'prop', 'a definir': 'adef', 'referencia': 'ref' };
-  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-k="' + esc(c.keys.join(',')) + '"' + (/^(techo|acceso|fondo|tanque)/.test(c.id) ? ' data-g="' + c.id.match(/^(techo|acceso|fondo|tanque)/)[1] + '"' : '') + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
+  $('capas').innerHTML = '<div class="o3-capas-t">Capas <span class="src">— prendé o apagá cada parte del proyecto</span></div>' + (M.capas || []).map(c => '<label class="o3-tg"><input type="checkbox" data-id="' + esc(c.id) + '" data-k="' + esc(c.keys.join(',')) + '"' + (/^(techo|acceso|fondo|tanque)/.test(c.id) ? ' data-g="' + c.id.match(/^(techo|acceso|fondo|tanque)/)[1] + '"' : '') + (c.on !== false ? ' checked' : '') + '><span class="o3-sw" style="background:' + esc(c.col) + '"></span>' + esc(c.nombre) + (c.estado ? ' <span class="o3-est ' + (EST[c.estado] || '') + '">' + esc(c.estado) + '</span>' : '') + '</label>').join('');
   (M.capas || []).forEach(c => { if (c.on === false) V.capas(c.keys, false); });
   $('capas').onchange = e => {
     const i = e.target.closest('input[data-k]'); if (!i) return;
@@ -262,7 +262,14 @@ function armarControles(V, M) {
   };
   const vistas = M.vistas || {};
   $('vistas').innerHTML = Object.entries(vistas).map(([k, v]) => '<button type="button" class="btn sm" data-v="' + esc(k) + '">' + esc(v.nombre || k) + '</button>').join('');
-  $('vistas').onclick = e => { const b = e.target.closest('[data-v]'); if (b) V.vista(vistas[b.dataset.v]); };
+  $('vistas').onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b) return; const v = vistas[b.dataset.v];
+    if (v.solo || v.todo) {
+      const def = {}; (M.capas || []).forEach(c => def[c.id] = c.on !== false);
+      $('capas').querySelectorAll('input[data-id]').forEach(i => { const on = v.solo ? v.solo.includes(i.dataset.id) : def[i.dataset.id]; if (i.checked !== on) { i.checked = on; V.capas(i.dataset.k.split(','), on); } });
+    }
+    V.vista(v);
+  };
   const cortes = M.cortes || [];
   $('cortes').innerHTML = cortes.map(c => '<button type="button" class="btn sm" data-z="' + c.z + '">' + esc(c.nombre) + '</button>').join('') + '<button type="button" class="btn sm" data-z="99">Sin corte</button>';
   $('cortes').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; V.corte(+b.dataset.z); $('cortes').querySelectorAll('button').forEach(x => x.classList.toggle('red', x === b && b.dataset.z !== '99')); };

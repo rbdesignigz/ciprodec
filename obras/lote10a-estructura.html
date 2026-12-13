@@ -62,6 +62,7 @@ h3{font-size:20px;margin:0 0 10px;font-weight:600}
 <div class="views" id="views">
 <button data-v="iso" class="on">3D</button><button data-v="top">Planta</button><button data-v="front">Frente</button><button data-v="side">Lateral</button>
 </div>
+<div class="views" id="modes" style="top:52px"><button type="button" id="pStr" class="on">Solo estructura</button><button type="button" id="pAll">Todas las capas</button></div>
 
 <div id="info"></div><div class="hint">Arrastrá para girar · rueda para acercar · tocá una pieza</div>
 </div>
@@ -288,15 +289,18 @@ ROOF.forEach(r=>{const a=(r[1]-r[0])*(r[3]-r[2]);const L=(r[7]=='N'||r[7]=='S')?
  [ya+0.1,yb-0.1].forEach(y=>{const g=new THREE.BoxGeometry(Math.hypot(w,ze-zw),0.1,0.06);const b=add('az_cub',g,V((xa+xb)/2,y,(zw+ze)/2-0.07),0,{t:'Viga del techito',d:'perfil C 100 mm',zb:z,casa:true});b.rotation.z=ang;});}
 // UI
 const lay=document.getElementById('layers');
-lay.innerHTML='<div class="lvl">Estructura</div>'+LAY.filter(l=>!l.a).map(l=>`<label><input type="checkbox" data-k="${l.k}" ${l.k=='chapa'?'':'checked'}><span class="sw" style="background:${l.c}"></span>${l.n}</label>`).join('')+'<div class="grp"><h2>Arquitectura</h2>'+LAY.filter(l=>l.a).map(l=>`<label><input type="checkbox" data-k="${l.k}" ${l.off?'':'checked'}><span class="sw" style="background:${l.c}"></span>${l.n}</label>`).join('')+'<div class="btns"><button type="button" id="pStr">Solo estructura</button><button type="button" id="pAll">Casa completa</button></div></div>';
+lay.innerHTML='<div class="lvl">Estructura</div>'+LAY.filter(l=>!l.a).map(l=>`<label><input type="checkbox" data-k="${l.k}" ${l.k=='chapa'?'':'checked'}><span class="sw" style="background:${l.c}"></span>${l.n}</label>`).join('')+'<div class="grp"><h2>Arquitectura</h2>'+LAY.filter(l=>l.a).map(l=>`<label><input type="checkbox" data-k="${l.k}" ${l.off?'':'checked'}><span class="sw" style="background:${l.c}"></span>${l.n}</label>`).join('')+'</div>';
 G.chapa.visible=false;G.parapet.visible=false;G.limlabel.visible=false;
 let cutZ=99,show={casa:true,ext:true};
 function apply(){pick.forEach(m=>{const u=m.userData;m.visible=u.zb<cutZ&&(u.casa?show.casa:show.ext);});}
 lay.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)G[k].visible=e.target.checked;});
 function preset(on){lay.querySelectorAll('input[data-k]').forEach(i=>{i.checked=on(i.dataset.k);G[i.dataset.k].visible=i.checked;});}
 const ARQ=LAY.filter(l=>l.a).map(l=>l.k);
-document.getElementById('pStr').addEventListener('click',()=>preset(k=>!ARQ.includes(k)&&k!='chapa'));
-document.getElementById('pAll').addEventListener('click',()=>preset(k=>k!='parapet'&&k!='limlabel'));
+const ENV=['terrain','contour','clabel','limite','street'];
+const mode=(id)=>document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.id==id));
+document.getElementById('pStr').addEventListener('click',()=>{preset(k=>(!ARQ.includes(k)||ENV.includes(k))&&k!='chapa');mode('pStr');});
+document.getElementById('pAll').addEventListener('click',()=>{preset(k=>k!='parapet'&&k!='limlabel');mode('pAll');});
+document.getElementById('pStr').click();
 document.querySelectorAll('[data-z]').forEach(i=>i.addEventListener('change',()=>{show[i.dataset.z=='casa'?'casa':'ext']=i.checked;apply();}));
 const cut=document.getElementById('cut'),cutl=document.getElementById('cutl');
 cut.addEventListener('input',()=>{const c=CUTS[+cut.value];cutZ=c[0];cutl.textContent=c[1];apply();});

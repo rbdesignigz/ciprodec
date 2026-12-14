@@ -773,3 +773,15 @@ header.top.abierto nav.links a.ingresar{border-color:var(--red)}
 /* precio estimado por Bronce en materiales */
 .pc-in.pc-bz{color:#6b4f00}
 .pc-in.pc-bz input{border-color:#C9A227;background:#FFF1B8}
+
+/* App CIPRODEC Profesionales */
+header.top nav.links a.nav-app{background:var(--red);color:#fff;border-radius:999px;padding:5px 11px;white-space:nowrap;align-self:center;margin-left:4px}
+header.top nav.links a.nav-app:hover{color:#fff;filter:brightness(.92)}
+.app-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:28px}
+.app-card{background:var(--soft);border-top:6px solid var(--red);border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.app-card h3{margin:0;font-size:1.6rem;line-height:1.15}
+.app-card p{margin:0;flex:1;color:var(--muted)}
+.app-card .btn{align-self:flex-start}
+.app-card.dark{background:var(--ink);color:#fff}
+.app-card.dark .eyebrow{color:#FF8A8A}
+.app-card.dark p{color:#CFCFCF}

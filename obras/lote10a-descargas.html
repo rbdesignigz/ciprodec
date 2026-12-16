@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lote 10A · Proyecto estructural · Descargas – CIPRODEC</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#16181b;--mut:#5d6470;--red:#d9381e;--line:#e3e1dc;--soft:#f6f4f0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--soft)}
+main{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+.eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--red);font-weight:700}
+h1{font-size:1.9rem;line-height:1.15;margin:.3em 0 .2em}
+.sub{color:var(--mut);margin:0 0 24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:flex-start}
+.tag{flex:none;width:64px;height:64px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:.95rem}
+.pdf{background:#d9381e}.ifc{background:#1f5fa8}.dxf{background:#2f7d4f}.web{background:#333}
+.card h2{font-size:1.1rem;margin:0 0 4px}.card p{margin:0 0 8px;color:#333;font-size:.95rem}
+.card a.btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600;font-size:.92rem}
+.small{font-size:.85rem;color:var(--mut)}
+ol{margin:6px 0 0 18px;padding:0}li{margin:2px 0}
+footer{margin-top:28px;font-size:.85rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">CIPRODEC · Constructora Bronce</div>
+<h1>Vivienda Lote 10A · Proyecto estructural</h1>
+<p class="sub">Paraná Country Club, Hernandarias · Emisión para obra, diciembre 2026 · ±0,00 = 172,06 m</p>
+
+<div class="card"><div class="tag pdf">PDF</div><div>
+<h2>Carpeta estructural A3 · 53 láminas</h2>
+<p>Plantas por nivel, planillas de solicitaciones y armaduras con largos de barra y zonas de estribos, fichas de columnas (un QR por tramo) y bases, vigas principales, escaleras E1–E6, caja de tanques y marinera, detalles y plantas de muros.</p>
+<a class="btn" href="./docs/lote10a-estructura-carpeta-A3-final.pdf" download>Descargar PDF (0,8 MB)</a>
+</div></div>
+
+<div class="card"><div class="tag ifc">IFC</div><div>
+<h2>Modelo estructural para Revit / BIM (IFC 2x3)</h2>
+<p>618 elementos: bases, columnas por tramo, vigas y encadenados, losas, contrapisos, muros de contención, escaleras, cerramiento de la azotea y marinera. Cada elemento trae sección, armadura y verificación (grupo de propiedades «CIPRODEC»).</p>
+<p class="small">Capas S- = estructura · A-MUROS-NUEVOS, A-MUROS-AJUSTADOS y A-MUROS-PROYECTO-SE-QUITA = cambios de muros respecto del plano de arquitectura inicial.</p>
+<ol class="small"><li>Revit: <b>Insertar → Vincular IFC</b> (para superponer con la arquitectura) o <b>Archivo → Abrir → IFC</b>.</li><li>Posicionamiento: origen a origen (las coordenadas son las de los ejes del proyecto, en metros).</li><li>Para ver las decisiones de estructura, filtrar por el parámetro <b>IfcPresentationLayer</b> o «Capa».</li></ol>
+<p style="margin-top:10px"><a class="btn" href="./docs/lote10a-estructura-final-revit.ifc" download>Descargar IFC (1,3 MB)</a></p>
+</div></div>
+
+<div class="card"><div class="tag dxf">DXF</div><div>
+<h2>Modelo 3D para AutoCAD (DXF)</h2>
+<p>El mismo modelo en 3D, en metros. Cada elemento es un bloque con su nombre (C3-PB, V207, B21, E2-A…) en la capa que corresponde. Se abre en AutoCAD y se guarda como DWG con «Guardar como»; también se puede vincular en Revit.</p>
+<a class="btn" href="./docs/lote10a-estructura-final-3d.dxf" download>Descargar DXF (1,0 MB)</a>
+</div></div>
+
+<div class="card"><div class="tag web">3D</div><div>
+<h2>Visor 3D en el teléfono</h2>
+<p>Tocá cualquier pieza para ver su cálculo. Los QR de la carpeta abren cada elemento.</p>
+<a class="btn" href="./lote10a-estructura.html">Abrir el visor</a>
+</div></div>
+
+<footer>CIPRODEC · Centro Integral de Profesionales de la Construcción · WhatsApp +595 986 573190 · ciprodec.com<br>Estos archivos reemplazan a todas las versiones anteriores.</footer>
+</main>
+</body>
+</html>

@@ -791,3 +791,6 @@ header.top nav.links a.nav-app:hover{color:#fff;filter:brightness(.92)}
 .app-float svg{width:22px;height:22px;flex-shrink:0}
 .app-float:hover{filter:brightness(.93);color:#fff}
 @media (max-width:760px){.app-float{font-size:.95rem;padding:9px 15px 9px 12px;min-height:44px}}
+.app-float .af-tx{display:flex;flex-direction:column;line-height:1.15}
+.app-float small{font:600 .72rem var(--sans);opacity:.92}
+.app-solo-ar{display:inline-block;margin-top:10px!important;background:#EAF4FC;border-left:4px solid #74ACDF;color:var(--ink)!important;font-weight:700;padding:8px 12px;border-radius:6px}

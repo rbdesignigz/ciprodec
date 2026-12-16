@@ -785,3 +785,9 @@ header.top nav.links a.nav-app:hover{color:#fff;filter:brightness(.92)}
 .app-card.dark{background:var(--ink);color:#fff}
 .app-card.dark .eyebrow{color:#FF8A8A}
 .app-card.dark p{color:#CFCFCF}
+
+/* Botón fijo "Descargar la app", siempre a la vista (arriba del WhatsApp) */
+.app-float{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:21;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 18px 10px 14px;border-radius:999px;background:var(--red);color:#fff;font:700 1rem var(--sans);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);white-space:nowrap}
+.app-float svg{width:22px;height:22px;flex-shrink:0}
+.app-float:hover{filter:brightness(.93);color:#fff}
+@media (max-width:760px){.app-float{font-size:.95rem;padding:9px 15px 9px 12px;min-height:44px}}

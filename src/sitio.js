@@ -1,12 +1,15 @@
 /* CIPRODEC – comportamiento común: idioma ES/PT, menú en celular y visor de fotos. */
 (function(){
   var root=document.documentElement, btns=document.querySelectorAll('.lang button');
-  function set(l){root.setAttribute('data-lang',l);root.setAttribute('lang',l==='pt'?'pt-BR':'es');
-    btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.set===l))});
-    try{localStorage.setItem('ciprodec-lang',l)}catch(e){}}
-  btns.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.set)})});
-  var saved=null;try{saved=localStorage.getItem('ciprodec-lang')}catch(e){}
-  if(saved==='pt'||saved==='es'){set(saved)}
+  var pais='py';
+  function set(l,p){if(p)pais=p;else if(l==='pt')pais='br';else if(pais==='br')pais='py';
+    root.setAttribute('data-lang',l);root.setAttribute('lang',l==='pt'?'pt-BR':(pais==='ar'?'es-AR':'es'));
+    btns.forEach(function(b){var on=b.dataset.pais?b.dataset.pais===pais:b.dataset.set===l;b.setAttribute('aria-pressed',String(on))});
+    try{localStorage.setItem('ciprodec-lang',l);localStorage.setItem('ciprodec-pais',pais)}catch(e){}}
+  btns.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.set,b.dataset.pais)})});
+  var saved=null,savedPais=null;try{saved=localStorage.getItem('ciprodec-lang');savedPais=localStorage.getItem('ciprodec-pais')}catch(e){}
+  if(saved==='pt'||saved==='es'){set(saved,savedPais==='ar'||savedPais==='py'?savedPais:null)}
+  else if((navigator.language||'').toLowerCase()==='es-ar'){set('es','ar')}
   else if((navigator.language||'').toLowerCase().indexOf('pt')===0){set('pt')}
 
   var head=document.querySelector('header.top'), mb=document.querySelector('.menu-btn');

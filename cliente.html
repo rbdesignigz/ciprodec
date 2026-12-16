@@ -143,7 +143,29 @@ async function pintarObras(perfil) {
         (a.texto ? '<p>' + esc(a.texto) + '</p>' : '') +
         (urls.filter(Boolean).length ? '<div class="fotos-mini">' + urls.map((u, i) => u ? '<button type="button" data-o="' + esc(o.id) + '" data-a="' + ai + '" data-i="' + i + '"><img src="' + esc(u) + '" alt="Foto ' + (i + 1) + ' del avance" loading="lazy"></button>' : '').join('') + '</div>' : '') + '</div>');
     }
-    const docs = (o.documentos || []).filter(d => /^https?:/.test(d.url || ''));
+    let docs = (o.documentos || []).filter(d => /^https?:/.test(d.url || ''));
+    // Lote 10A: la estructura se muestra siempre con la versión final (carpeta de 53 láminas, IFC, DXF)
+    const es10A = (o.clientes || []).some(c => /lote10a/i.test(c)) || docs.some(d => /lote10a|estructura-hernandarias/i.test(d.url));
+    if (es10A) {
+      const viejo = d => /lote10a-estructura|estructura-hernandarias|docs\/lote10a|\.ifc|\.pdf/i.test(d.url) || /hojas?\s*\d|IFC|Carpeta de estructura|Visor de la estructura/i.test(d.nombre || '');
+      const P = 'https://ciprodec.com/obras/docs/lote10a-estructura-carpeta-A3-final.pdf';
+      docs = docs.filter(d => !viejo(d)).concat([
+        { nombre: 'Visor 3D de la estructura: tocar cada elemento (armado, largos de barra y estribos)', url: 'https://ciprodec.com/obras/lote10a-estructura.html' },
+        { nombre: 'Carpeta estructural A3 · 53 láminas (PDF)', url: P },
+        { nombre: 'Bases del proyecto, memoria de cálculo y síntesis (E-01 a E-04)', url: P + '#page=2' },
+        { nombre: 'Plantas de estructura por nivel (E-10 a E-16)', url: P + '#page=6' },
+        { nombre: 'Escaleras E1–E6 y caja de tanques (E-17 a E-19A)', url: P + '#page=14' },
+        { nombre: 'Columnas por tramo: planilla y fichas con QR (E-20 a E-210)', url: P + '#page=18' },
+        { nombre: 'Bases: planilla y fichas (E-30 a E-37)', url: P + '#page=29' },
+        { nombre: 'Vigas y encadenados: planillas con largos de barra y estribos (E-40 a E-43)', url: P + '#page=37' },
+        { nombre: 'Vigas principales: elevación y armado (E-70 a E-74)', url: P + '#page=42' },
+        { nombre: 'Planilla de losas: cota y espesor (E-50, E-51)', url: P + '#page=47' },
+        { nombre: 'Cómputo de hormigón y acero (E-60, E-61)', url: P + '#page=49' },
+        { nombre: 'Plantas de muros (E-80 a E-82)', url: P + '#page=51' },
+        { nombre: 'Modelo de la estructura para Revit (IFC) · Insertar → Vincular IFC', url: 'https://ciprodec.com/obras/docs/lote10a-estructura-final-revit.ifc' },
+        { nombre: 'Modelo 3D para AutoCAD (DXF · guardar como DWG)', url: 'https://ciprodec.com/obras/docs/lote10a-estructura-final-3d.dxf' },
+        { nombre: 'Todas las descargas del proyecto estructural', url: 'https://ciprodec.com/obras/lote10a-descargas.html' }]);
+    }
     html.push('<article class="card" style="gap:14px;margin-bottom:22px;padding:24px">' +
       '<div class="eyebrow">' + esc([o.estado, o.ubicacion].filter(Boolean).join(' · ')) + '</div><h2 style="font-size:1.6rem">' + esc(o.titulo) + '</h2>' +
       (typeof o.avance === 'number' ? '<div><div style="height:12px;background:var(--soft);border-radius:999px;overflow:hidden"><div style="height:100%;width:' + Math.max(0, Math.min(100, o.avance)) + '%;background:var(--red)"></div></div><div class="src" style="margin-top:6px">Avance general: ' + o.avance + '%</div></div>' : '') +
